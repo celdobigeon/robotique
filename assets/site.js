@@ -25,17 +25,14 @@
     });
   }
 
+  // carte nue : le titre dit déjà de quoi il s'agit, le reste est dans la page
   function carte(item, base) {
     var ic = ICONES[item.icone] || ICONES.cible;
-    var tags = (item.tags || []).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
     // on vise index.html et non le dossier : ainsi le site marche aussi bien
     // ouvert depuis le disque (file://) qu'en ligne
     return '<a class="card" href="' + base + esc(item.slug) + '/index.html">' +
       '<span class="ic">' + ic + '</span>' +
       '<h3>' + esc(item.titre) + '</h3>' +
-      (item.sous ? '<p class="sub">' + esc(item.sous) + '</p>' : '') +
-      (item.texte ? '<p>' + esc(item.texte) + '</p>' : '') +
-      (tags ? '<div class="tags">' + tags + '</div>' : '') +
       '<span class="go">Ouvrir <em>→</em></span></a>';
   }
 
