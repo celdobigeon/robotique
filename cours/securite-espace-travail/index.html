@@ -16,21 +16,21 @@
 :root{
   --ground:#F3F6F8; --surface:#FFFFFF; --surface-2:#E9EFF4;
   --ink:#10161C; --muted:#5B6773; --line:#D9E1E8;
-  --accent:#D96A00; --blue:#2F7BD4; --green:#17A05E; --amber:#C87E00; --red:#D2232A;
+  --accent:#2E5F82; --blue:#2F7BD4; --green:#17A05E; --amber:#C87E00; --red:#D2232A;
   --shadow:0 1px 2px rgba(16,22,28,.05),0 8px 24px rgba(16,22,28,.05);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --ground:#0D1218; --surface:#151B22; --surface-2:#1D242D;
     --ink:#E8EDF2; --muted:#94A1AE; --line:#29323C;
-    --accent:#FF8C22; --blue:#63A5EF; --green:#33C183; --amber:#F0A93B; --red:#F1564F;
+    --accent:#6AA3C8; --blue:#63A5EF; --green:#33C183; --amber:#F0A93B; --red:#F1564F;
     --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
   }
 }
 :root[data-theme="dark"]{
   --ground:#0D1218; --surface:#151B22; --surface-2:#1D242D;
   --ink:#E8EDF2; --muted:#94A1AE; --line:#29323C;
-  --accent:#FF8C22; --blue:#63A5EF; --green:#33C183; --amber:#F0A93B; --red:#F1564F;
+  --accent:#6AA3C8; --blue:#63A5EF; --green:#33C183; --amber:#F0A93B; --red:#F1564F;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
@@ -397,6 +397,8 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
           en permanence, sans clôture</span>
         <span><i style="background:var(--red)"></i><b>Distance de séparation</b> — recalculée
           en continu (mode 3)</span>
+        <span><i style="background:var(--muted)"></i><b>Scrutateur et son plan de détection</b>
+          — c’est lui qui voit l’opérateur, aux modes 1 et 3</span>
         <span>Les quatre modes de collaboration&nbsp;: un même poste en enchaîne souvent
           plusieurs selon les phases.</span>
       </div>
@@ -667,6 +669,16 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
           </div>
           <p class="hint" id="c-mhint"></p>
         </div>
+        <div class="card" id="c-freecard" hidden>
+          <h3>Guidage manuel</h3>
+          <div class="btns">
+            <button type="button" id="c-free" aria-pressed="false">Freedrive — activer</button>
+          </div>
+          <p class="hint" id="c-freehint">Cliquez sur le bouton, puis faites glisser le bras dans
+            la vue&nbsp;: il suit la main. Un second clic relâche le Freedrive et le bras
+            s’immobilise — tout en restant sous puissance. Sur le robot, ce bouton se tient
+            enfoncé pendant tout le guidage&nbsp;: le lâcher fige le bras.</p>
+        </div>
         <div class="card">
           <h3>Opérateur et consigne</h3>
           <label class="check"><input type="checkbox" id="c-auto" checked>
@@ -678,13 +690,14 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
             <span class="val" id="c-vv">—</span></label>
             <input type="range" id="c-v" min="50" max="1000" step="10" value="600"></div>
         </div>
-        <div class="card">
+        <div class="card" id="c-bodycard">
           <h3>Partie du corps exposée</h3>
           <div class="swbtn" id="c-body" role="group" aria-label="Partie du corps exposée">
-            <button type="button" data-f="140" class="on">Main</button>
-            <button type="button" data-f="160">Avant-bras</button>
-            <button type="button" data-f="220">Cuisse</button>
+            <button type="button" data-f="140" data-z="main" class="on">Main</button>
+            <button type="button" data-f="160" data-z="avantbras">Avant-bras</button>
+            <button type="button" data-f="220" data-z="cuisse">Cuisse</button>
           </div>
+          <p class="hint" id="c-bodyhint">—</p>
           <div class="rows">
             <div class="row"><span>Seuil en coincement</span><span id="c-fqs">—</span></div>
             <div class="row"><span>Seuil en contact transitoire</span><span id="c-ftr">—</span></div>
@@ -698,6 +711,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
           <h3>État</h3>
           <div class="rows">
             <div class="row"><span>Distance opérateur</span><span id="c-dist">—</span></div>
+            <div class="row" id="c-rsc"><span>Scrutateur</span><span id="c-scan">—</span></div>
             <div class="row" id="c-rs"><span>Distance de séparation</span><span id="c-S">—</span></div>
             <div class="row"><span>Vitesse effective</span><span id="c-veff">—</span></div>
             <div class="row" id="c-rva"><span>Vitesse admissible (mode 4)</span>
@@ -881,8 +895,8 @@ const TOOL_EXT = 0.23;
 const SHOULDER_Y = GEO.baseH + GEO.turretH; // 0.45
 
 const COL = {
-  orange: 0xf07c00,
-  orangeDark: 0xc96500,
+  bras: 0x8793a1,
+  brasFonce: 0x6c7987,
   grey: 0x3b4149,
   lightGrey: 0xb9c0c8,
   steel: 0x8b949e,
@@ -1016,7 +1030,7 @@ function box(THREE, w, h, d, color, ry = 0.02) {
 
 function buildRobot(THREE) {
   const root = new THREE.Group();
-  const matOrange = new THREE.MeshStandardMaterial({ color: COL.orange, roughness: 0.5, metalness: 0.2 });
+  const matBras = new THREE.MeshStandardMaterial({ color: COL.bras, roughness: 0.5, metalness: 0.2 });
   const matGrey = new THREE.MeshStandardMaterial({ color: COL.grey, roughness: 0.6, metalness: 0.3 });
   const matSteel = new THREE.MeshStandardMaterial({ color: COL.steel, roughness: 0.4, metalness: 0.6 });
 
@@ -1029,11 +1043,11 @@ function buildRobot(THREE) {
   const turret = new THREE.Group();
   turret.position.y = GEO.baseH;
   root.add(turret);
-  const tBody = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.27, GEO.turretH, 32), matOrange);
+  const tBody = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.27, GEO.turretH, 32), matBras);
   tBody.position.y = GEO.turretH / 2; tBody.castShadow = true;
   turret.add(tBody);
-  const yoke = box(THREE, 0.36, 0.16, 0.30, COL.orange);
-  yoke.material = matOrange;
+  const yoke = box(THREE, 0.36, 0.16, 0.30, COL.bras);
+  yoke.material = matBras;
   yoke.position.set(GEO.a1 * 0.55, GEO.turretH - 0.02, 0);
   turret.add(yoke);
 
@@ -1044,12 +1058,12 @@ function buildRobot(THREE) {
   const shoulderPin = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.34, 28), matGrey);
   shoulderPin.rotation.x = Math.PI / 2; shoulderPin.castShadow = true;
   upper.add(shoulderPin);
-  const arm = box(THREE, 0.155, GEO.L2, 0.20, COL.orange);
-  arm.material = matOrange;
+  const arm = box(THREE, 0.155, GEO.L2, 0.20, COL.bras);
+  arm.material = matBras;
   arm.position.y = GEO.L2 / 2;
   upper.add(arm);
-  const armRib = box(THREE, 0.05, GEO.L2 * 0.8, 0.245, COL.orangeDark);
-  armRib.material = new THREE.MeshStandardMaterial({ color: COL.orangeDark, roughness: 0.6 });
+  const armRib = box(THREE, 0.05, GEO.L2 * 0.8, 0.245, COL.brasFonce);
+  armRib.material = new THREE.MeshStandardMaterial({ color: COL.brasFonce, roughness: 0.6 });
   armRib.position.y = GEO.L2 / 2;
   upper.add(armRib);
 
@@ -1060,8 +1074,8 @@ function buildRobot(THREE) {
   const elbowPin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.28, 28), matGrey);
   elbowPin.rotation.x = Math.PI / 2; elbowPin.castShadow = true;
   fore.add(elbowPin);
-  const fa = box(THREE, 0.135, GEO.L3 - 0.03, 0.165, COL.orange);
-  fa.material = matOrange;
+  const fa = box(THREE, 0.135, GEO.L3 - 0.03, 0.165, COL.bras);
+  fa.material = matBras;
   fa.position.y = (GEO.L3 - 0.03) / 2;
   fore.add(fa);
 
@@ -1096,6 +1110,101 @@ function buildRobot(THREE) {
 }
 
 // ------------------------------------------------------------
+//  Bras collaboratif — carters ronds et clairs, articulations en tubes.
+//  Même cinématique que le robot industriel (mêmes longueurs, même setPose) :
+//  seule l'allure change, pour qu'on reconnaisse un cobot.
+// ------------------------------------------------------------
+function buildCobot(THREE) {
+  const root = new THREE.Group();
+  const clair = new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.35, metalness: 0.08 });
+  const bague = new THREE.MeshStandardMaterial({ color: 0xc3cad2, roughness: 0.45, metalness: 0.35 });
+  const sombre = new THREE.MeshStandardMaterial({ color: 0x3b4149, roughness: 0.6, metalness: 0.3 });
+  const bleu = new THREE.MeshStandardMaterial({ color: 0x2f7bd4, roughness: 0.45 });
+
+  const cyl = (r1, r2, h, mat) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 28), mat);
+
+  // embase plate, boulonnée à la table
+  const base = cyl(0.26, 0.28, 0.07, sombre);
+  base.position.y = 0.035; root.add(base);
+  const colBas = cyl(0.13, 0.14, GEO.baseH - 0.07, clair);
+  colBas.position.y = 0.07 + (GEO.baseH - 0.07) / 2; root.add(colBas);
+
+  // axe 1 — le fût tourne autour de la verticale
+  const turret = new THREE.Group();
+  turret.position.y = GEO.baseH;
+  root.add(turret);
+  const anneau1 = cyl(0.142, 0.142, 0.035, bleu);
+  anneau1.position.y = 0.018; turret.add(anneau1);
+  const fut = cyl(0.125, 0.13, GEO.turretH - 0.03, clair);
+  fut.position.y = 0.035 + (GEO.turretH - 0.03) / 2; turret.add(fut);
+
+  // axe 2 — épaule : un tube couché, caractéristique du cobot
+  const upper = new THREE.Group();
+  upper.position.set(GEO.a1, GEO.turretH, 0);
+  turret.add(upper);
+  const ep = cyl(0.125, 0.125, 0.3, clair);
+  ep.rotation.x = Math.PI / 2; upper.add(ep);
+  [-0.15, 0.15].forEach((z) => {
+    const c = cyl(0.128, 0.128, 0.022, bague);
+    c.rotation.x = Math.PI / 2; c.position.z = z; upper.add(c);
+  });
+  const brasH = cyl(0.092, 0.088, GEO.L2 - 0.1, clair);
+  brasH.position.y = 0.05 + (GEO.L2 - 0.1) / 2; upper.add(brasH);
+
+  // axe 3 — coude
+  const fore = new THREE.Group();
+  fore.position.y = GEO.L2;
+  upper.add(fore);
+  const cd = cyl(0.1, 0.1, 0.24, clair);
+  cd.rotation.x = Math.PI / 2; fore.add(cd);
+  [-0.12, 0.12].forEach((z) => {
+    const c = cyl(0.103, 0.103, 0.02, bague);
+    c.rotation.x = Math.PI / 2; c.position.z = z; fore.add(c);
+  });
+  const avbras = cyl(0.075, 0.07, GEO.L3 - 0.16, clair);
+  avbras.position.y = 0.045 + (GEO.L3 - 0.16) / 2; fore.add(avbras);
+
+  // axes 4, 5, 6 — le poignet, trois tubes courts emboîtés
+  const wrist = new THREE.Group();
+  wrist.position.y = GEO.L3;
+  fore.add(wrist);
+  const p1 = cyl(0.077, 0.077, 0.16, clair);
+  p1.rotation.x = Math.PI / 2; wrist.add(p1);
+  const b1 = cyl(0.08, 0.08, 0.018, bague);
+  b1.rotation.x = Math.PI / 2; b1.position.z = 0.072; wrist.add(b1);
+  const p2 = cyl(0.07, 0.07, 0.15, clair);
+  p2.position.y = 0.075; wrist.add(p2);
+  const b2 = cyl(0.073, 0.073, 0.018, bague);
+  b2.position.y = 0.14; wrist.add(b2);
+  const bride = cyl(0.055, 0.055, 0.03, bague);
+  bride.position.y = 0.165; wrist.add(bride);
+
+  // outil : une pince à deux doigts, comme sur les postes collaboratifs
+  const corps = cyl(0.048, 0.052, 0.07, sombre);
+  corps.position.y = 0.215; wrist.add(corps);
+  [-0.035, 0.035].forEach((x) => {
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.075, 0.03), sombre);
+    d.position.set(x, GEO.TOOL + 0.015, 0); wrist.add(d);
+  });
+
+  const tcp = new THREE.Object3D();
+  tcp.position.y = GEO.TOOL + 0.055;
+  wrist.add(tcp);
+
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  return {
+    root, turret, upper, fore, wrist, tcp,
+    setPose(q1, q2, q3, q5 = 0) {
+      turret.rotation.y = -d2r(q1);
+      upper.rotation.z = -d2r(q2);
+      fore.rotation.z = -d2r(q3);
+      wrist.rotation.z = -d2r(q5);
+    },
+  };
+}
+
+// ------------------------------------------------------------
 //  Opérateur
 // ------------------------------------------------------------
 function buildOperator(THREE) {
@@ -1114,26 +1223,135 @@ function buildOperator(THREE) {
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 20), helmet);
   brim.position.y = 1.5; g.add(brim);
 
-  const mkLimb = (mat, len, rad) => {
+  const shoes = new THREE.MeshStandardMaterial({ color: 0x23282f, roughness: 0.75 });
+
+  const mkLimb = (mat, len, rad, pied) => {
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len, 5, 12), mat);
     const pivot = new THREE.Group();
     m.position.y = -len / 2 - rad;
     pivot.add(m);
+    if (pied) {
+      // la semelle affleure le bas de la capsule : les pieds posent au sol
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.055, 0.2), shoes);
+      p.position.set(0, -len - 2 * rad + 0.027, 0.035);
+      pivot.add(p);
+    }
     return pivot;
   };
+  // hanche à 0,90 m : la jambe, chaussure comprise, descend exactement jusqu'au sol
+  const HANCHE = 0.9, RJAMBE = 0.068;
   const armL = mkLimb(shirt, 0.34, 0.052); armL.position.set(0.19, 1.3, 0); g.add(armL);
   const armR = mkLimb(shirt, 0.34, 0.052); armR.position.set(-0.19, 1.3, 0); g.add(armR);
-  const legL = mkLimb(pants, 0.46, 0.068); legL.position.set(0.09, 0.9, 0); g.add(legL);
-  const legR = mkLimb(pants, 0.46, 0.068); legR.position.set(-0.09, 0.9, 0); g.add(legR);
+  const legL = mkLimb(pants, HANCHE - 2 * RJAMBE, RJAMBE, true);
+  legL.position.set(0.09, HANCHE, 0); g.add(legL);
+  const legR = mkLimb(pants, HANCHE - 2 * RJAMBE, RJAMBE, true);
+  legR.position.set(-0.09, HANCHE, 0); g.add(legR);
+
+  // repères des parties du corps exposées : un seul est visible à la fois
+  const marque = (parent, y, rad) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 18, 14),
+      new THREE.MeshBasicMaterial({ color: 0xd2232a, transparent: true, opacity: 0.45,
+        depthWrite: false }));
+    m.position.y = y; m.visible = false; m.renderOrder = 12;
+    parent.add(m);
+    return m;
+  };
+  const zones = {
+    main: marque(armR, -0.42, 0.085),
+    avantbras: marque(armR, -0.26, 0.072),
+    cuisse: marque(legR, -0.28, 0.1),
+  };
 
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 
   return {
     root: g,
     setWalk(phase, amount = 1) {
-      const s = Math.sin(phase) * 0.6 * amount;
+      // amplitude modérée : le pied ne décolle que de quelques centimètres
+      const s = Math.sin(phase) * 0.38 * amount;
       legL.rotation.x = s; legR.rotation.x = -s;
       armL.rotation.x = -s * 0.8; armR.rotation.x = s * 0.8;
+    },
+    // bras tendu vers l'avant : la main tient l'outil du robot
+    setReach(a) {
+      if (!a) return;
+      armR.rotation.x = -1.45 * a; armL.rotation.x = -0.5 * a;
+    },
+    // le bras droit se tend juste ce qu'il faut pour que la main soit à
+    // la hauteur de l'outil ; l'autre accompagne
+    setGrip(y) {
+      const L = 0.34 + 2 * 0.052;
+      const th = Math.acos(Math.max(-1, Math.min(1, (1.3 - y) / L)));
+      armR.rotation.x = -th; armL.rotation.x = -0.35 * th;
+    },
+    setPart(nom) {
+      Object.keys(zones).forEach((k) => { zones[k].visible = k === nom; });
+    },
+    partPos(nom, out) {
+      return zones[nom] ? zones[nom].getWorldPosition(out) : null;
+    },
+  };
+}
+
+
+// ------------------------------------------------------------
+//  Scrutateur de sécurité — le capteur sans lequel ni l'arrêt contrôlé
+//  ni le contrôle de la vitesse et de la distance ne sont possibles
+// ------------------------------------------------------------
+function buildScanner(THREE, portee) {
+  const g = new THREE.Group();
+  const sombre = new THREE.MeshStandardMaterial({ color: 0x3b4149, roughness: 0.6 });
+  const gris = new THREE.MeshStandardMaterial({ color: 0x8b949e, roughness: 0.7 });
+
+  const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.03, 20), sombre);
+  socle.position.y = 0.015; g.add(socle);
+  const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.17, 16), gris);
+  mat.position.y = 0.115; g.add(mat);
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.15), sombre);
+  corps.position.y = 0.25; g.add(corps);
+  const tete = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.062, 22), gris);
+  tete.position.y = 0.325; g.add(tete);
+  const lentille = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.022, 22),
+    new THREE.MeshStandardMaterial({ color: 0x1a1f26, roughness: 0.35 }));
+  lentille.position.y = 0.325; g.add(lentille);
+  const capot = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.03, 0.03, 22), sombre);
+  capot.position.y = 0.37; g.add(capot);
+
+  // plan de détection : un secteur de 270°, au ras du sol
+  const ANG = Math.PI * 1.5;
+  const planG = new THREE.CircleGeometry(portee, 96, Math.PI / 2 - ANG / 2, ANG);
+  const planM = new THREE.MeshBasicMaterial({ color: 0x8b949e, transparent: true,
+    opacity: 0.08, side: THREE.DoubleSide, depthWrite: false });
+  const plan = new THREE.Mesh(planG, planM);
+  plan.rotation.x = -Math.PI / 2; plan.position.y = 0.2;
+  g.add(plan);
+
+  // faisceau vers la personne détectée
+  const fg = new THREE.BufferGeometry().setFromPoints(
+    [new THREE.Vector3(), new THREE.Vector3()]);
+  const faisceau = new THREE.Line(fg,
+    new THREE.LineBasicMaterial({ color: 0xd2232a, transparent: true, opacity: 0.85 }));
+  faisceau.visible = false;
+  g.add(faisceau);
+
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+
+  return {
+    root: g,
+    setState(etat) {
+      planM.color.setHex(etat === 'stop' ? 0xd2232a : etat === 'warn' ? 0xc87e00 : 0x8b949e);
+      planM.opacity = etat === 'ok' ? 0.08 : 0.13;
+      lentille.material.color.setHex(etat === 'ok' ? 0x1a1f26 : 0x7a1418);
+    },
+    // cible exprimée dans le repère de la scène
+    viser(p) {
+      if (!p) { faisceau.visible = false; return; }
+      const l = g.worldToLocal(p.clone());
+      const a = fg.attributes.position;
+      a.setXYZ(0, 0, 0.2, 0); a.setXYZ(1, l.x, 0.2, l.z);
+      a.needsUpdate = true;
+      fg.computeBoundingSphere();
+      faisceau.visible = true;
     },
   };
 }
@@ -1273,7 +1491,7 @@ function setupEnveloppe(S) {
   scene.add(S.env);
 
   // contour de l'espace maximal : l'outil (et la pièce) s'ajoutent à l'enveloppe
-  S.envTool = buildEnvelope(THREE, LIMITS, 0xd96a00, 0.03, TOOL_EXT);
+  S.envTool = buildEnvelope(THREE, LIMITS, 0x2e5f82, 0.03, TOOL_EXT);
   scene.add(S.envTool);
 
   // trace du centre du poignet
@@ -1739,12 +1957,12 @@ function setupZoneOutil(S) {
 
   // volume de l'outil
   const toolBall = new THREE.Mesh(new THREE.SphereGeometry(TOOL_R, 24, 18),
-    new THREE.MeshStandardMaterial({ color: 0xd96a00, transparent: true, opacity: 0.3,
+    new THREE.MeshStandardMaterial({ color: 0x2e5f82, transparent: true, opacity: 0.3,
       depthWrite: false, roughness: 0.8 }));
   scene.add(toolBall);
   const toolWire = new THREE.LineSegments(
     new THREE.EdgesGeometry(new THREE.SphereGeometry(TOOL_R, 12, 8)),
-    new THREE.LineBasicMaterial({ color: 0xd96a00, transparent: true, opacity: 0.5 }));
+    new THREE.LineBasicMaterial({ color: 0x2e5f82, transparent: true, opacity: 0.5 }));
   scene.add(toolWire);
   S.toolBall = toolBall; S.toolWire = toolWire;
 
@@ -2042,7 +2260,7 @@ function setupModes(S) {
   pend.add(pLamp);
   // gâchette de validation, au dos du boîtier
   const pTrig = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.11, 0.025),
-    new THREE.MeshStandardMaterial({ color: 0xd96a00, roughness: 0.5 }));
+    new THREE.MeshStandardMaterial({ color: 0x2e5f82, roughness: 0.5 }));
   pTrig.position.set(-0.125, 0.02, -0.012);
   pend.add(pTrig);
   S.pend = pend; S.pLamp = pLamp; S.pTrig = pTrig;
@@ -2108,7 +2326,7 @@ function setupModes(S) {
     S.pend.visible = c.key > 0.4;
     S.pLamp.material.color.setHex(c.tenue ? 0x17a05e : 0xd2232a);
     S.pTrig.position.x = c.tenue ? -0.112 : -0.138;
-    S.pTrig.material.color.setHex(c.tenue ? 0xd96a00 : 0x8b949e);
+    S.pTrig.material.color.setHex(c.tenue ? 0x2e5f82 : 0x8b949e);
 
     // vitesse intégrée depuis le début de la boucle
     let ph = 0;
@@ -2309,7 +2527,7 @@ function setupModes(S) {
 
     const env = buildEnvelope(THREE, LIMITS, 0x2f7bd4, 0.085);
     V.scene.add(env);
-    const envTool = buildEnvelope(THREE, LIMITS, 0xd96a00, 0.02, TOOL_EXT);
+    const envTool = buildEnvelope(THREE, LIMITS, 0x2e5f82, 0.02, TOOL_EXT);
     envTool.userData.materials[1].opacity = 0.5;
     V.scene.add(envTool);
     const wristDot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 18, 14),
@@ -2682,12 +2900,12 @@ function setupModes(S) {
     tcpDot.renderOrder = 12;
     V.scene.add(tcpDot);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(TOOL_R, 24, 18),
-      new THREE.MeshStandardMaterial({ color: 0xd96a00, transparent: true, opacity: 0.3,
+      new THREE.MeshStandardMaterial({ color: 0x2e5f82, transparent: true, opacity: 0.3,
         depthWrite: false, roughness: 0.8 }));
     V.scene.add(ball);
     const wire = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.SphereGeometry(TOOL_R, 12, 8)),
-      new THREE.LineBasicMaterial({ color: 0xd96a00, transparent: true, opacity: 0.5 }));
+      new THREE.LineBasicMaterial({ color: 0x2e5f82, transparent: true, opacity: 0.5 }));
     V.scene.add(wire);
 
     // paroi atteinte : surface + contour rouge, pour voir tout de suite laquelle bloque
@@ -3069,7 +3287,7 @@ function setupModes(S) {
       new THREE.MeshBasicMaterial({ color: 0x17a05e }));
     pLamp.position.set(0, -0.09, 0.034); pend.add(pLamp);
     const pTrig = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.11, 0.025),
-      new THREE.MeshStandardMaterial({ color: 0xd96a00, roughness: 0.5 }));
+      new THREE.MeshStandardMaterial({ color: 0x2e5f82, roughness: 0.5 }));
     pTrig.position.set(-0.125, 0.02, -0.012); pend.add(pTrig);
 
     const P_EXT = new THREE.Vector3(1.95, 0, 3.35);
@@ -3159,7 +3377,7 @@ function setupModes(S) {
       // 0 relâchée (sortie), 1 intermédiaire, 2 enfoncée à fond
       const tx = [-0.142, -0.116, -0.098][st.gpos];
       pTrig.position.x += (tx - pTrig.position.x) * Math.min(1, dt * 14);
-      pTrig.material.color.setHex(okGac ? 0xd96a00 : 0x8b949e);
+      pTrig.material.color.setHex(okGac ? 0x2e5f82 : 0x8b949e);
       const p = P_EXT.clone().lerp(P_IN, A.pos);
       op.root.position.copy(p);
       op.root.rotation.y = Math.atan2(p.x, p.z);
@@ -3196,7 +3414,10 @@ function setupModes(S) {
     V.target.set(0.05, 0.55, 0.15);
     V.camera.lookAt(V.target);
 
-    // bras collaboratif : même cinématique, échelle plus petite
+    // bras collaboratif : même cinématique, autre allure, échelle plus petite
+    V.scene.remove(V.robot.root);
+    V.robot = buildCobot(THREE);
+    V.scene.add(V.robot.root);
     const SC = 0.66;
     V.robot.root.scale.set(SC, SC, SC);
     const RC = REACH * SC;                 // portée du bras collaboratif
@@ -3243,6 +3464,20 @@ function setupModes(S) {
     const op = buildOperator(THREE);
     V.scene.add(op.root);
 
+    // le scrutateur : au bord de la cellule, du côté par où l'on arrive.
+    // Sa portée est réglée pour que son champ s'arrête juste là où
+    // l'opérateur est détecté : il entre dans le champ et l'arrêt tombe.
+    const AOP = d2r(26);                       // par où l'opérateur arrive
+    const DSCAN = d2r(78);                     // il est décalé, il ne masque rien
+    const ASCAN = AOP + DSCAN, RSCAN = RCOLLAB + 0.45;
+    const PORTEE = Math.hypot(RSCAN - RCOLLAB * Math.cos(DSCAN),
+                              RCOLLAB * Math.sin(DSCAN));
+    const scan = buildScanner(THREE, PORTEE);
+    scan.root.position.set(Math.cos(ASCAN) * RSCAN, 0, Math.sin(ASCAN) * RSCAN);
+    // son angle mort regarde l'extérieur : tout le passage est couvert
+    scan.root.lookAt(Math.cos(ASCAN) * 12, 0, Math.sin(ASCAN) * 12);
+    V.scene.add(scan.root);
+
     const dl = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
     const distLine = new THREE.Line(dl, new THREE.LineDashedMaterial({
       color: 0x8b949e, dashSize: 0.12, gapSize: 0.09 }));
@@ -3254,14 +3489,24 @@ function setupModes(S) {
     hit.renderOrder = 14; hit.visible = false;
     V.scene.add(hit);
 
-    const st = { mode: 0, auto: true, dist: 2.6, vprog: 600, seuil: 140, t: 0.3, ph: 0, walk: 0 };
+    const st = { mode: 0, auto: true, dist: 2.6, vprog: 600, seuil: 140, zone: 'main',
+                 t: 0.3, ph: 0, walk: 0,
+                 free: false, tire: false, cible: null,            // guidage manuel
+                 guide: { az: d2r(146), r: RC * 0.72 }, vguide: 0 };
+    const VGUIDE = 0.25;        // plafond du guidage manuel, m/s
+    const HGUIDE = 1.0;         // hauteur à laquelle on pousse le bras, m
+    const TMPV = new THREE.Vector3();
 
     const MHINT = [
-      'Le robot est à l’arrêt tant que l’opérateur est dans l’espace de collaboration, et repart quand il en sort. Il faut donc un moyen de détecter sa présence.',
-      'L’opérateur commande lui-même le mouvement, par un dispositif prévu pour cela et muni d’une validation. La vitesse reste plafonnée.',
-      'Le robot ralentit à mesure que l’opérateur approche, de façon à pouvoir toujours s’arrêter avant le contact. La distance de séparation se recalcule en permanence.',
-      'Le contact est admis, à condition que l’effort reste sous le seuil de la partie du corps exposée. Montez la vitesse programmée : c’est le seuil qui impose la vitesse, et non l’inverse.',
+      'Le robot est à l’arrêt tant que l’opérateur est dans l’espace de collaboration, et repart quand il en sort. Encore faut-il le voir arriver : c’est le rôle du scrutateur posé au bord de la zone, dont le plan de détection est figuré au sol. Sans ce capteur, le mode n’existe pas.',
+      'L’opérateur commande lui-même le mouvement, main sur le bras — et seulement tant que le Freedrive est tenu, le dispositif de validation de ce mode. Bouton relâché, le bras s’immobilise. La vitesse reste plafonnée à 250 mm/s. Ici, la souris ne pouvant tenir le bouton et guider le bras à la fois, un clic arme le Freedrive et un second le relâche.',
+      'Le robot ralentit à mesure que l’opérateur approche, de façon à pouvoir toujours s’arrêter avant le contact. Cela suppose de mesurer la distance en permanence : c’est le scrutateur qui la fournit, et la distance de séparation se recalcule à chaque instant.',
+      'Le contact est admis, à condition que l’effort reste sous le seuil de la partie du corps exposée — celle que vous choisissez ci-dessous, et que le repère rouge désigne sur l’opérateur : c’est elle que l’outil vient toucher. Montez la vitesse programmée : c’est le seuil qui impose la vitesse, et non l’inverse.',
     ];
+
+    const ZONES = {
+      main: 'la main', avantbras: 'l’avant-bras', cuisse: 'la cuisse',
+    };
 
     function compute(dist) {
       const v = st.vprog / 1000;
@@ -3270,10 +3515,14 @@ function setupModes(S) {
         if (dist <= RCOLLAB) { veff = 0; state = 'stop'; txt = 'Arrêt de sécurité contrôlé'; }
         else txt = 'Espace libre — vitesse de production';
       } else if (st.mode === 1) {
-        veff = Math.min(v, 0.25);
-        state = dist <= RCOLLAB ? 'warn' : 'ok';
-        txt = dist <= RCOLLAB ? 'Guidage manuel — 250 mm/s au plus'
-                              : 'Hors espace partagé — guidage inactif';
+        if (!st.free) {
+          veff = 0; state = 'stop';
+          txt = 'Freedrive relâché — le bras ne bouge pas';
+        } else {
+          veff = Math.min(st.vguide, VGUIDE);
+          state = 'warn';
+          txt = 'Freedrive actif — guidage à 250 mm/s au plus';
+        }
       } else if (st.mode === 2) {
         const vadm = Math.max(0, (dist - VH * TSTOP - CINTR) / TSTOP);
         veff = Math.min(v, vadm);
@@ -3299,21 +3548,56 @@ function setupModes(S) {
     }
 
     V.step = function (dt) {
-      let dist;
-      if (st.auto) {
+      // ---- guidage manuel : le bras ne suit la main que Freedrive actif
+      if (st.mode === 1 && st.free && st.cible) {
+        const g0 = st.guide;
+        const x0 = Math.cos(g0.az) * g0.r, z0 = Math.sin(g0.az) * g0.r;
+        const x1 = Math.cos(st.cible.az) * st.cible.r, z1 = Math.sin(st.cible.az) * st.cible.r;
+        const d = Math.hypot(x1 - x0, z1 - z0);
+        const pas = Math.min(d, VGUIDE * dt);          // 250 mm/s, pas davantage
+        if (d > 1e-4) {
+          const x = x0 + ((x1 - x0) / d) * pas, z = z0 + ((z1 - z0) / d) * pas;
+          g0.az = Math.atan2(z, x);
+          g0.r = clamp(Math.hypot(x, z), 0.34, RC * 0.98);
+        }
+        st.vguide = dt > 0 ? pas / dt : 0;
+      } else if (st.mode !== 1 || !st.free) {
+        st.vguide = 0;
+      }
+
+      let dist, ang = AOP;
+      if (st.mode === 1) {
+        // il se tient au-delà de l'outil, face au robot ; la position exacte
+        // est reprise plus bas pour que sa main tombe pile sur l'outil
+        ang = st.guide.az;
+        dist = st.guide.r + 0.34;
+      } else if (st.auto) {
         st.t += dt * 0.07;
         dist = lerp(5.2, 0.62, 0.5 - 0.5 * Math.cos(st.t * Math.PI * 2));
       } else dist = st.dist;
 
       const r = compute(dist);
 
-      const ang = d2r(26);
-      const px = Math.cos(ang) * dist, pz = Math.sin(ang) * dist;
+      let px = Math.cos(ang) * dist, pz = Math.sin(ang) * dist;
       op.root.position.set(px, 0, pz);
-      op.root.rotation.y = Math.atan2(-px, -pz) + Math.PI;
-      const moving = st.auto ? Math.abs(Math.sin(st.t * Math.PI * 2)) > 0.04 : false;
+      // il regarde le robot : son avant, c'est le +z de son repère
+      op.root.rotation.y = Math.atan2(-px, -pz);
+      const moving = st.mode !== 1 && st.auto
+        ? Math.abs(Math.sin(st.t * Math.PI * 2)) > 0.04 : false;
       st.walk += dt * 9;
       op.setWalk(st.walk, moving ? 1 : 0.12);
+      if (st.mode === 1) op.setGrip(HGUIDE);
+      op.setPart(st.mode === 3 ? st.zone : null);
+      op.root.updateMatrixWorld(true);
+      if (st.mode === 1) {
+        // on le recale : sa main doit se refermer exactement sur l'outil
+        const tx = Math.cos(st.guide.az) * st.guide.r;
+        const tz = Math.sin(st.guide.az) * st.guide.r;
+        const h = op.partPos('main', TMPV);
+        op.root.position.x += tx - h.x; op.root.position.z += tz - h.z;
+        px = op.root.position.x; pz = op.root.position.z;
+        op.root.updateMatrixWorld(true);
+      }
 
       const p = distLine.geometry.attributes.position;
       p.setXYZ(0, 0, 0.035, 0); p.setXYZ(1, px, 0.035, pz);
@@ -3323,17 +3607,37 @@ function setupModes(S) {
 
       // mouvement du bras
       if (st.mode === 1) {
-        // guidage manuel : le bras suit la main de l'opérateur
-        const rr = clamp(dist - 0.45, 0.32, RC * 0.96);
-        const j = ikArm(rr / SC, 1.05 / SC);
-        const az = (Math.atan2(pz, px) * 180) / Math.PI;
-        V.robot.setPose(az, j.q2, j.q3, 0);
+        // guidage manuel : le bras est là où la main l'a laissé
+        const j = ikArm(st.guide.r / SC, HGUIDE / SC);
+        V.robot.setPose((st.guide.az * 180) / Math.PI, j.q2, j.q3, 0);
+      } else if (st.mode === 3 && dist <= RC + 0.5) {
+        // puissance et force : l'outil va chercher la partie du corps exposée
+        const pc = op.partPos(st.zone, TMPV);
+        st.ph += dt * (r.veff / (VMAX / 1000)) * 0.9;
+        const rr = clamp(Math.hypot(pc.x, pc.z) - 0.16
+                         + 0.05 * Math.sin(st.ph * Math.PI * 2 * 1.6), 0.34, RC * 0.98);
+        const j = ikArm(rr / SC, clamp(pc.y, 0.35, 1.6) / SC);
+        V.robot.setPose((Math.atan2(pc.z, pc.x) * 180) / Math.PI, j.q2, j.q3, 0);
       } else {
         st.ph += dt * (r.veff / (VMAX / 1000)) * 0.9;
         const a = st.ph * Math.PI * 2 * 1.6;
         V.robot.setPose(105 * Math.sin(a * 0.7), lerp(6, 58, 0.5 + 0.5 * Math.sin(a * 1.5)),
           lerp(-118, -26, 0.5 + 0.5 * Math.sin(a * 2.1)), 16 * Math.sin(a));
       }
+
+      // le scrutateur : présent dans les deux modes qui reposent sur la détection
+      const avecScan = st.mode === 0 || st.mode === 2;
+      scan.root.visible = avecScan;
+      if (avecScan) {
+        const vu = dist <= RCOLLAB;
+        scan.setState(r.state);
+        scan.viser(vu ? new THREE.Vector3(px, 0, pz) : null);
+        $('#c-scan').textContent = vu ? 'opérateur détecté à ' + fmtMm(dist) : 'zone libre';
+      } else {
+        scan.viser(null);
+        $('#c-scan').textContent = 'sans objet dans ce mode';
+      }
+      $('#c-rsc').classList.toggle('hit', avecScan && dist <= RCOLLAB);
 
       // disque de séparation : seulement en mode 3
       const showSep = st.mode === 2 && r.S != null;
@@ -3344,12 +3648,12 @@ function setupModes(S) {
       }
       collabDisc.material.opacity = dist <= RCOLLAB ? 0.2 : 0.11;
 
-      // contact
+      // contact : sur la partie du corps choisie, et nulle part ailleurs
       const contact = st.mode === 3 && dist <= RC;
       hit.visible = contact;
       if (contact) {
-        hit.position.set(Math.cos(ang) * Math.max(0.3, dist - 0.3), 1.05,
-                         Math.sin(ang) * Math.max(0.3, dist - 0.3));
+        const pc = op.partPos(st.zone, TMPV);
+        hit.position.copy(pc);
         hit.material.color.setHex(r.F <= st.seuil + 0.5 ? 0xc87e00 : 0xd2232a);
       }
 
@@ -3386,16 +3690,76 @@ function setupModes(S) {
       st.mode = m;
       $$('#c-modes button').forEach((x) => x.classList.toggle('on', +x.dataset.m === m));
       $('#c-mhint').textContent = MHINT[m];
+      // le guidage manuel a sa propre commande, et se passe de l'approche automatique
+      $('#c-freecard').hidden = m !== 1;
+      if (m !== 1) setFree(false);
+      $('#c-auto').disabled = m === 1;
+      $('#c-d').disabled = m === 1 || st.auto;
+      // la partie du corps exposée n'intervient qu'au mode 4
+      const body = $('#c-bodycard');
+      body.style.opacity = m === 3 ? '1' : '.55';
+      $('#c-bodyhint').textContent = m === 3
+        ? 'Le repère rouge montre ' + ZONES[st.zone] + ' sur l’opérateur : c’est là que '
+          + 'l’outil vient au contact, et c’est ce seuil-là que l’effort ne doit pas dépasser.'
+        : 'Ce choix n’agit qu’au mode 4 — puissance et force limitées.';
+      $('#c-rs').hidden = m !== 2;
+      $('#c-rva').hidden = m !== 3;
+      $('#c-rf').hidden = m !== 3;
     }
     $$('#c-modes button').forEach((x) =>
       x.addEventListener('click', () => setMode(+x.dataset.m)));
     $$('#c-body button').forEach((x) => x.addEventListener('click', () => {
       st.seuil = +x.dataset.f;
+      st.zone = x.dataset.z;
       $$('#c-body button').forEach((y) => y.classList.toggle('on', y === x));
+      setMode(st.mode);
     }));
+
+    // ---- Freedrive : à la souris, un clic l'arme, un second le relâche ------
+    // (sur le robot il se tient enfoncé ; ici la main sert à guider le bras)
+    const fd = $('#c-free');
+    function setFree(v) {
+      if (st.free === v) return;
+      st.free = v;
+      fd.classList.toggle('danger', v);
+      fd.setAttribute('aria-pressed', v ? 'true' : 'false');
+      fd.textContent = v ? 'Freedrive — relâcher' : 'Freedrive — activer';
+      if (!v) { st.vguide = 0; st.cible = null; st.tire = false; }
+    }
+    fd.addEventListener('click', () => setFree(!st.free));
+
+    // glisser dans la vue déplace le bras, mais seulement Freedrive maintenu :
+    // on intercepte avant l'orbite, qui sinon ferait pivoter le point de vue
+    const toile = V.renderer.domElement;
+    const rayon = new THREE.Raycaster();
+    const planGuide = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HGUIDE);
+    function viser(ev) {
+      const b = toile.getBoundingClientRect();
+      rayon.setFromCamera(new THREE.Vector2(
+        ((ev.clientX - b.left) / b.width) * 2 - 1,
+        -((ev.clientY - b.top) / b.height) * 2 + 1), V.camera);
+      const p = new THREE.Vector3();
+      if (!rayon.ray.intersectPlane(planGuide, p)) return;
+      st.cible = { az: Math.atan2(p.z, p.x),
+                   r: clamp(Math.hypot(p.x, p.z), 0.34, RC * 0.98) };
+    }
+    toile.addEventListener('pointerdown', (ev) => {
+      if (st.mode !== 1 || !st.free) return;
+      ev.stopPropagation();
+      st.tire = true;
+      viser(ev);
+    }, true);
+    toile.addEventListener('pointermove', (ev) => {
+      if (st.mode !== 1 || !st.free || !st.tire) return;
+      ev.stopPropagation();
+      viser(ev);
+    }, true);
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) =>
+      toile.addEventListener(t, () => { st.tire = false; st.cible = null; }, true));
+
     $('#c-auto').addEventListener('change', (ev) => {
       st.auto = ev.target.checked;
-      $('#c-d').disabled = st.auto;
+      $('#c-d').disabled = st.auto || st.mode === 1;
     });
     $('#c-d').addEventListener('input', (ev) => { st.dist = +ev.target.value / 100; });
     $('#c-v').addEventListener('input', (ev) => {
@@ -3531,9 +3895,9 @@ function setupModes(S) {
     const cdg = new THREE.Group();
     tool.add(cdg);
     const cdgBall = new THREE.Mesh(new THREE.SphereGeometry(0.026, 18, 14),
-      new THREE.MeshBasicMaterial({ color: 0xd96a00, depthTest: false, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ color: 0x2e5f82, depthTest: false, depthWrite: false }));
     cdgBall.renderOrder = 14; cdg.add(cdgBall);
-    const crossMat = new THREE.MeshBasicMaterial({ color: 0xd96a00, depthTest: false, depthWrite: false });
+    const crossMat = new THREE.MeshBasicMaterial({ color: 0x2e5f82, depthTest: false, depthWrite: false });
     [[0, 0, 0], [0, 0, Math.PI / 2], [Math.PI / 2, 0, 0]].forEach((r) => {
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.095, 8), crossMat);
       c.rotation.set(r[0], r[1], r[2]);
