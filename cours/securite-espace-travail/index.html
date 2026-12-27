@@ -672,12 +672,12 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
         <div class="card" id="c-freecard" hidden>
           <h3>Guidage manuel</h3>
           <div class="btns">
-            <button type="button" id="c-free" aria-pressed="false">Freedrive — maintenir
-              appuyé</button>
+            <button type="button" id="c-free" aria-pressed="false">Freedrive — activer</button>
           </div>
-          <p class="hint" id="c-freehint">Maintenez le bouton, puis faites glisser dans la vue
-            pour déplacer le bras&nbsp;: il suit la main. Dès que le bouton est relâché, le bras
-            s’immobilise — et il reste sous puissance.</p>
+          <p class="hint" id="c-freehint">Cliquez sur le bouton, puis faites glisser le bras dans
+            la vue&nbsp;: il suit la main. Un second clic relâche le Freedrive et le bras
+            s’immobilise — tout en restant sous puissance. Sur le robot, ce bouton se tient
+            enfoncé pendant tout le guidage&nbsp;: le lâcher fige le bras.</p>
         </div>
         <div class="card">
           <h3>Opérateur et consigne</h3>
@@ -3457,12 +3457,18 @@ function setupModes(S) {
     const op = buildOperator(THREE);
     V.scene.add(op.root);
 
-    // le scrutateur : posé au bord de la zone, il regarde le robot
-    const ASCAN = d2r(208);
-    const scan = buildScanner(THREE, RCOLLAB + 0.4);
-    scan.root.position.set(Math.cos(ASCAN) * (RCOLLAB + 0.5), 0,
-                           Math.sin(ASCAN) * (RCOLLAB + 0.5));
-    scan.root.lookAt(0, 0, 0);
+    // le scrutateur : au bord de la cellule, du côté par où l'on arrive.
+    // Sa portée est réglée pour que son champ s'arrête juste là où
+    // l'opérateur est détecté : il entre dans le champ et l'arrêt tombe.
+    const AOP = d2r(26);                       // par où l'opérateur arrive
+    const DSCAN = d2r(78);                     // il est décalé, il ne masque rien
+    const ASCAN = AOP + DSCAN, RSCAN = RCOLLAB + 0.45;
+    const PORTEE = Math.hypot(RSCAN - RCOLLAB * Math.cos(DSCAN),
+                              RCOLLAB * Math.sin(DSCAN));
+    const scan = buildScanner(THREE, PORTEE);
+    scan.root.position.set(Math.cos(ASCAN) * RSCAN, 0, Math.sin(ASCAN) * RSCAN);
+    // son angle mort regarde l'extérieur : tout le passage est couvert
+    scan.root.lookAt(Math.cos(ASCAN) * 12, 0, Math.sin(ASCAN) * 12);
     V.scene.add(scan.root);
 
     const dl = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -3486,7 +3492,7 @@ function setupModes(S) {
 
     const MHINT = [
       'Le robot est à l’arrêt tant que l’opérateur est dans l’espace de collaboration, et repart quand il en sort. Encore faut-il le voir arriver : c’est le rôle du scrutateur posé au bord de la zone, dont le plan de détection est figuré au sol. Sans ce capteur, le mode n’existe pas.',
-      'L’opérateur commande lui-même le mouvement, main sur le bras — et seulement tant qu’il maintient le Freedrive, le dispositif de validation de ce mode. Bouton relâché, le bras s’immobilise. La vitesse reste plafonnée à 250 mm/s.',
+      'L’opérateur commande lui-même le mouvement, main sur le bras — et seulement tant que le Freedrive est tenu, le dispositif de validation de ce mode. Bouton relâché, le bras s’immobilise. La vitesse reste plafonnée à 250 mm/s. Ici, la souris ne pouvant tenir le bouton et guider le bras à la fois, un clic arme le Freedrive et un second le relâche.',
       'Le robot ralentit à mesure que l’opérateur approche, de façon à pouvoir toujours s’arrêter avant le contact. Cela suppose de mesurer la distance en permanence : c’est le scrutateur qui la fournit, et la distance de séparation se recalcule à chaque instant.',
       'Le contact est admis, à condition que l’effort reste sous le seuil de la partie du corps exposée — celle que vous choisissez ci-dessous, et que le repère rouge désigne sur l’opérateur : c’est elle que l’outil vient toucher. Montez la vitesse programmée : c’est le seuil qui impose la vitesse, et non l’inverse.',
     ];
@@ -3508,7 +3514,7 @@ function setupModes(S) {
         } else {
           veff = Math.min(st.vguide, VGUIDE);
           state = 'warn';
-          txt = 'Freedrive maintenu — guidage à 250 mm/s au plus';
+          txt = 'Freedrive actif — guidage à 250 mm/s au plus';
         }
       } else if (st.mode === 2) {
         const vadm = Math.max(0, (dist - VH * TSTOP - CINTR) / TSTOP);
@@ -3535,7 +3541,7 @@ function setupModes(S) {
     }
 
     V.step = function (dt) {
-      // ---- guidage manuel : le bras ne suit la main que Freedrive maintenu
+      // ---- guidage manuel : le bras ne suit la main que Freedrive actif
       if (st.mode === 1 && st.free && st.cible) {
         const g0 = st.guide;
         const x0 = Math.cos(g0.az) * g0.r, z0 = Math.sin(g0.az) * g0.r;
@@ -3552,7 +3558,7 @@ function setupModes(S) {
         st.vguide = 0;
       }
 
-      let dist, ang = d2r(26);
+      let dist, ang = AOP;
       if (st.mode === 1) {
         // l'opérateur se tient à côté du bras, la main sur l'outil : décalé,
         // sinon il masque le robot qu'il est en train de guider
@@ -3696,25 +3702,18 @@ function setupModes(S) {
       setMode(st.mode);
     }));
 
-    // ---- Freedrive : il faut le maintenir pour que le bras suive la main -----
+    // ---- Freedrive : à la souris, un clic l'arme, un second le relâche ------
+    // (sur le robot il se tient enfoncé ; ici la main sert à guider le bras)
     const fd = $('#c-free');
     function setFree(v) {
       if (st.free === v) return;
       st.free = v;
       fd.classList.toggle('danger', v);
       fd.setAttribute('aria-pressed', v ? 'true' : 'false');
+      fd.textContent = v ? 'Freedrive — relâcher' : 'Freedrive — activer';
       if (!v) { st.vguide = 0; st.cible = null; st.tire = false; }
     }
-    fd.addEventListener('pointerdown', (ev) => { ev.preventDefault(); setFree(true); });
-    fd.addEventListener('keydown', (ev) => {
-      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); setFree(true); }
-    });
-    fd.addEventListener('keyup', (ev) => {
-      if (ev.key === ' ' || ev.key === 'Enter') setFree(false);
-    });
-    fd.addEventListener('blur', () => setFree(false));
-    ['pointerup', 'pointercancel'].forEach((t) =>
-      window.addEventListener(t, () => setFree(false)));
+    fd.addEventListener('click', () => setFree(!st.free));
 
     // glisser dans la vue déplace le bras, mais seulement Freedrive maintenu :
     // on intercepte avant l'orbite, qui sinon ferait pivoter le point de vue
