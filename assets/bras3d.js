@@ -29,7 +29,7 @@
     // Portée 2,2 m, 150 kg : socle massif, bras long, et le contrepoids
     // caractéristique derrière l'axe 2.
     irb6620: {
-      robot: 0xF07C00, carter: 0x3B4149, cadre: 4.15, cible: [0.62, 1.02, 0],
+      robot: 0x8793A1, carter: 0x3B4149, cadre: 4.15, cible: [0.62, 1.02, 0],
       socle: { type: 'boite', l: 0.78, p: 0.66, h: 0.30 },
       contrepoids: { r: 0.22, l: 0.42, d: -0.46 },
       art: [
@@ -45,7 +45,7 @@
     },
     // Portée 810 mm, 6 kg : compact, épaule décalée, avant-bras court.
     irb140: {
-      robot: 0xF07C00, carter: 0x3B4149, cadre: 2.25, cible: [0.26, 0.44, 0],
+      robot: 0x8793A1, carter: 0x3B4149, cadre: 2.25, cible: [0.26, 0.44, 0],
       socle: { type: 'boite', l: 0.34, p: 0.30, h: 0.13 },
       art: [
         { p: [0, 0.13, 0],     axe: [0, 1, 0], r: 0.115, l: 0.15 },
@@ -95,13 +95,49 @@
     return m;
   }
 
-  function triedre(scene, origine, taille) {
-    // X rouge, Y vert, Z bleu — la convention que rappelle la légende.
+  function fleche3d(scene, origine, dir, taille, couleur) {
+    // Les flèches filaires de Three.js se réduisent à un trait d'un pixel :
+    // au vidéoprojecteur, elles s'effacent. Celle-ci a un corps et une pointe.
+    var mat = new THREE.MeshBasicMaterial({ color: couleur });
+    var r = taille * 0.028;
+    var d = dir.clone().normalize();
+    var q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0), d);
+    var corps = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, taille * 0.74, 14), mat);
+    corps.quaternion.copy(q);
+    corps.position.copy(origine).addScaledVector(d, taille * 0.37);
+    scene.add(corps);
+    var pointe = new THREE.Mesh(
+      new THREE.ConeGeometry(r * 3.0, taille * 0.22, 18), mat);
+    pointe.quaternion.copy(q);
+    pointe.position.copy(origine).addScaledVector(d, taille * 0.87);
+    scene.add(pointe);
+  }
+
+
+  function triedreEpais(scene, origine, taille, couleur) {
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(function (a) {
+      fleche3d(scene, origine, new THREE.Vector3(a[0], a[1], a[2]), taille,
+               couleur);
+    });
+    scene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(taille * 0.05, 14, 10),
+      new THREE.MeshBasicMaterial({ color: couleur })));
+    scene.children[scene.children.length - 1].position.copy(origine);
+  }
+
+
+  function triedre(scene, origine, taille, couleur) {
+    // X rouge, Y vert, Z bleu — la convention que rappelle la légende. Sur la
+    // planche des repères du cours, chaque repère a au contraire sa propre
+    // couleur : c'est ce qui permet de suivre le même d'un axe à l'autre.
     var axes = [[new THREE.Vector3(1, 0, 0), 0xD2232A],
                 [new THREE.Vector3(0, 1, 0), 0x17A05E],
                 [new THREE.Vector3(0, 0, 1), 0x2F7BD4]];
     axes.forEach(function (a) {
-      scene.add(new THREE.ArrowHelper(a[0], origine, taille, a[1],
+      scene.add(new THREE.ArrowHelper(a[0], origine, taille,
+                                      couleur || a[1],
                                       taille * 0.28, taille * 0.16));
     });
   }
@@ -122,8 +158,11 @@
     etiq.className = 'etiq';
     var aide = document.createElement('p');
     aide.className = 'aide3d';
-    aide.innerHTML = 'Glissez pour tourner autour du bras. ' +
-                     '<button type="button" class="raz">Vue d’origine</button>';
+    aide.innerHTML = (fig.getAttribute('data-scene') === 'reperes'
+      ? 'Attrapez un segment du bras pour le faire tourner ; glissez à côté '
+        + 'pour tourner autour de la scène. '
+      : 'Glissez pour tourner autour du bras. ')
+      + '<button type="button" class="raz">Vue d’origine</button>';
     boite.appendChild(canvas);
     boite.appendChild(etiq);
     vue.appendChild(boite);
@@ -142,6 +181,11 @@
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.05, 60);
     var cible = new THREE.Vector3(B.cible[0], B.cible[1], B.cible[2]);
+    if (fig.getAttribute('data-scene') === 'reperes') {
+      cible.set(B.cible[0] + 0.12, B.cible[1] + 0.05, 0);
+      B = Object.create(B);              // sans toucher au gabarit partagé
+      B.cadre = 2.05;                    // on s'approche : le bras remplit la vue
+    }
 
     scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe6ec, 1.5));
     var dir = new THREE.DirectionalLight(0xffffff, 1.1);
@@ -160,6 +204,30 @@
       return new THREE.Vector3(a.p[0], a.p[1], a.p[2]);
     });
 
+    // Sur la planche des repères, le bras s'articule : chaque axe porte les
+    // suivants, et ce qui est monté sur la bride bouge avec elle. Ailleurs —
+    // les fiches de TP — tout reste posé d'un bloc dans la scène.
+    var scenario = fig.getAttribute('data-scene');
+    var G = null;
+    if (scenario === 'reperes') {
+      G = [];
+      for (var n = 0; n < P.length; n++) {
+        var g = new THREE.Group();
+        g.position.copy(n ? P[n].clone().sub(P[n - 1]) : P[0]);
+        (n ? G[n - 1] : scene).add(g);
+        G.push(g);
+      }
+    }
+
+    /* Pose dans le repère de l'axe k un objet déjà placé en coordonnées
+       monde : au repos la chaîne est droite, une soustraction suffit. */
+    function poser3d(k, m) {
+      if (!G) { scene.add(m); return m; }
+      m.position.sub(P[k]);
+      G[k].add(m);
+      return m;
+    }
+
     // socle : caisson boulonné au sol pour les ABB, galette pour les UR
     if (B.socle.type === 'boite') {
       var so = new THREE.Mesh(new THREE.BoxGeometry(B.socle.l, B.socle.h, B.socle.p),
@@ -176,11 +244,11 @@
 
     // segments, puis articulations par-dessus
     for (var i = 0; i < P.length - 1; i++) {
-      scene.add(tube(P[i], P[i + 1], B.tubes[i], matRobot));
+      poser3d(i, tube(P[i], P[i + 1], B.tubes[i], matRobot));
     }
     B.art.forEach(function (a, k) {
       var axe = new THREE.Vector3(a.axe[0], a.axe[1], a.axe[2]);
-      scene.add(tonneau(P[k], axe, a.r, a.l, matCarter));
+      poser3d(k, tonneau(P[k], axe, a.r, a.l, matCarter));
     });
 
     // le contrepoids du 6620, derrière l'axe 2
@@ -190,8 +258,8 @@
       var cp = B.contrepoids;
       var arriere = new THREE.Vector3(P[1].x + cp.d, P[1].y + 0.02, P[1].z);
       var horiz = new THREE.Vector3(1, 0, 0);
-      scene.add(tube(P[1], arriere, cp.r * 0.5, matRobot));
-      scene.add(tonneau(arriere, horiz, cp.r, cp.l, matCarter));
+      poser3d(1, tube(P[1], arriere, cp.r * 0.5, matRobot));
+      poser3d(1, tonneau(arriere, horiz, cp.r, cp.l, matCarter));
     }
 
     // bride, au bout du poignet
@@ -201,7 +269,7 @@
       new THREE.MeshStandardMaterial({ color: 0x2F7BD4, roughness: 0.45 }));
     bride.position.copy(P[5]).addScaledVector(axeBride, B.art[5].l / 2 + 0.012);
     bride.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axeBride);
-    scene.add(bride);
+    poser3d(5, bride);
 
     // sol discret, pour que la perspective se lise
     var etendue = Math.max(2.4, B.cadre);
@@ -211,28 +279,165 @@
     scene.add(grille);
 
     var pointeOutil = P[5].clone().addScaledVector(axeBride, B.art[5].l / 2 + 0.025);
-    if (!vierge) {
+
+    // la planche des repères du cours : un poste de soudage autour du bras
+    var REP = null;
+    if (scenario === 'reperes') {
+      var COUL = { base: 0x2E5F82, bride: 0x6E5A8E, outil: 0xB04A4A,
+                   objet: 0x2E9E5B };
+      // sur cette planche, le bras s'éclaircit lui aussi : l'ensemble doit
+      // se lire d'un coup, pas pièce par pièce
+      matCarter.color.setHex(0x6B7681);
+      matRobot.color.setHex(0xA7B0B9);
+      var matPiece = new THREE.MeshStandardMaterial({
+        color: 0xC6CDD4, roughness: 0.5, metalness: 0.3 });
+      var matMontage = new THREE.MeshStandardMaterial({
+        color: 0x8793A1, roughness: 0.6, metalness: 0.2 });
+
+      // la torche, dans l'axe de la bride, et sa pointe : le repère outil
+      var depart = P[5].clone().addScaledVector(axeBride, B.art[5].l / 2);
+      var pointe = depart.clone().addScaledVector(axeBride, 0.17);
+      poser3d(5, tube(depart, pointe.clone().addScaledVector(axeBride, -0.03),
+                      0.013, matMontage));
+      var buse = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 20),
+                                matPiece);
+      buse.position.copy(pointe).addScaledVector(axeBride, -0.025);
+      buse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+                                         axeBride);
+      poser3d(5, buse);
+
+      // le porte-pièce : une semelle, une colonne, une équerre — et la
+      // pièce tenue debout devant la torche
+      var xTole = pointe.x + 0.05, hTole = 0.26, lTole = 0.30;
+      var basTole = pointe.y - hTole / 2;
+      var semelle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.018, 0.24), matMontage);
+      semelle.position.set(xTole + 0.07, 0.009, 0);
+      scene.add(semelle);
+      var colonne = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.021, 0.021, basTole, 18), matMontage);
+      colonne.position.set(xTole + 0.07, basTole / 2, 0);
+      scene.add(colonne);
+      var equerre = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.014, 0.05), matMontage);
+      equerre.position.set(xTole + 0.03, basTole + 0.007, 0);
+      scene.add(equerre);
+      var tole = new THREE.Mesh(
+        new THREE.BoxGeometry(0.012, hTole, lTole), matPiece);
+      tole.position.set(xTole, basTole + hTole / 2, 0);
+      scene.add(tole);
+
+      // la cible, sur la tôle, là où la torche pointe
+      var cibleP = new THREE.Vector3(xTole - 0.01, pointe.y, pointe.z);
+      var pastille = new THREE.Mesh(new THREE.SphereGeometry(0.018, 18, 12),
+        new THREE.MeshStandardMaterial({ color: 0xD96A00, roughness: 0.4 }));
+      pastille.position.copy(cibleP);
+      scene.add(pastille);
+
+      // le coin de la tôle : c'est lui qui porte le repère objet
+      var coin = new THREE.Vector3(xTole - 0.012, basTole, lTole / 2);
+      var t = B.cadre * 0.085;
+      triedreEpais(scene, new THREE.Vector3(0, 0, 0), t * 1.7, COUL.base);
+      // la bride et l'outil sont montés sur l'axe 6 : leurs repères aussi
+      triedreEpais(G ? G[5] : scene, bride.position.clone(), t, COUL.bride);
+      triedreEpais(G ? G[5] : scene,
+                   G ? pointe.clone().sub(P[5]) : pointe.clone(),
+                   t, COUL.outil);
+      triedreEpais(scene, coin, t, COUL.objet);
+      REP = [{ p: new THREE.Vector3(0, 0, 0), t: 'repère de base',
+               c: '#2E5F82' },
+             { p: bride.position.clone(), t: 'repère bride', c: '#6E5A8E' },
+             { p: pointe.clone(), t: 'repère outil', c: '#B04A4A' },
+             { p: coin, t: 'repère objet', c: '#2E9E5B' },
+             { p: cibleP, t: 'cible', c: '#D96A00' }];
+    } else if (!vierge) {
       triedre(scene, new THREE.Vector3(0, 0, 0), B.cadre * 0.14);
       triedre(scene, pointeOutil, B.cadre * 0.09);
     }
 
     // étiquettes : les six articulations, puis les deux repères
-    var ancres = vierge ? [] :
-      P.map(function (p, k) { return { p: p, t: String(k + 1), r: false }; });
-    if (!vierge) {
+    var ancres;
+    if (REP) {
+      ancres = [];        // les noms sont dans la légende, sous la figure
+    } else if (vierge) {
+      ancres = [];
+    } else {
+      ancres = P.map(function (p, k) {
+        return { p: p, t: String(k + 1), r: false };
+      });
       ancres.push({ p: new THREE.Vector3(0, 0, 0), t: B.reperes[0], r: true });
       ancres.push({ p: pointeOutil, t: B.reperes[1], r: true });
     }
     var puces = ancres.map(function (a) {
       var d = document.createElement('span');
       d.className = a.r ? 'puce rep' : 'puce';
+      if (a.c) d.style.background = a.c;
       d.textContent = a.t;
       etiq.appendChild(d);
       return d;
     });
 
+    // ---- le bras se mène à la main ---------------------------------
+    // Débattements indicatifs : le but est de voir les repères suivre, pas
+    // de reproduire les butées de la machine.
+    var LIM = [[-165, 165], [-90, 110], [-60, 60], [-180, 180],
+               [-115, 115], [-180, 180]];
+    var AXE = B.art.map(function (a) {
+      return new THREE.Vector3(a.axe[0], a.axe[1], a.axe[2]).normalize();
+    });
+    var ANG = [0, 0, 0, 0, 0, 0];
+    var rayon = new THREE.Raycaster();
+    var prise = null;
+
+    function ecran(v) {                 // du monde vers les pixels du canevas
+      var p = v.clone().project(camera);
+      return new THREE.Vector2((p.x + 1) / 2 * canvas.clientWidth,
+                               (1 - p.y) / 2 * canvas.clientHeight);
+    }
+
+    /* Quel axe est sous le pointeur ? Les flèches des repères ne comptent
+       pas : elles sont en MeshBasicMaterial, le bras en MeshStandard. */
+    function viser(e) {
+      if (!G) return null;
+      var r = canvas.getBoundingClientRect();
+      rayon.setFromCamera(new THREE.Vector2(
+        (e.clientX - r.left) / r.width * 2 - 1,
+        -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      var touches = rayon.intersectObject(G[0], true);
+      for (var i = 0; i < touches.length; i++) {
+        var o = touches[i].object;
+        if (o.material && o.material.isMeshBasicMaterial) continue;
+        while (o && G.indexOf(o) < 0) o = o.parent;
+        if (o) return { k: G.indexOf(o), point: touches[i].point.clone() };
+      }
+      return null;
+    }
+
+    /* Le point saisi suit la souris : on mesure sa vitesse à l'écran pour
+       un radian, et on lit le déplacement du pointeur dessus. */
+    function mener(dx, dy) {
+      var k = prise.k, g = G[k];
+      scene.updateMatrixWorld(true);
+      var p = g.localToWorld(prise.local.clone());
+      var c = g.getWorldPosition(new THREE.Vector3());
+      var ax = AXE[k].clone()
+        .applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()))
+        .normalize();
+      var t = new THREE.Vector3().crossVectors(ax, p.clone().sub(c));
+      if (t.lengthSq() < 1e-9) return;
+      var ts = ecran(p.clone().add(t)).sub(ecran(p));
+      var l2 = ts.lengthSq();
+      if (l2 < 9) return;               // l'axe pointe vers nous : illisible
+      var d = (dx * ts.x + dy * ts.y) / l2 * 180 / Math.PI;
+      ANG[k] = clamp(ANG[k] + d, LIM[k][0], LIM[k][1]);
+      g.quaternion.setFromAxisAngle(AXE[k], ANG[k] * Math.PI / 180);
+      dessiner();
+    }
+
     // ---- rotation du point de vue ----------------------------------
-    var orbite = { az: 0.62, el: 0.24 };     // vue de trois quarts au départ
+    // sur la scène des repères, on se place là où la tôle ne masque pas
+    // le bras : de face, un peu à droite
+    var orbite = { az: REP ? 0.46 : 0.62, el: REP ? 0.22 : 0.24 };
     var DEPART = { az: orbite.az, el: orbite.el };
 
     function poser() {
@@ -263,8 +468,8 @@
       // l'articulation qu'elle désigne
       pos.forEach(function (p) {
         var dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
-        p.x += (dx / d) * 30;
-        p.y += (dy / d) * 30;
+        p.x += (dx / d) * (REP ? 44 : 30);
+        p.y += (dy / d) * (REP ? 44 : 30);
       });
 
       // au poignet, trois articulations se suivent de près, plus l'étiquette du
@@ -272,7 +477,7 @@
       for (var passe = 0; passe < 2; passe++) {
         for (var i = 1; i < pos.length; i++) {
           for (var j = 0; j < i; j++) {
-            var mini = (ancres[i].r || ancres[j].r) ? 46 : 30;
+            var mini = REP ? 76 : ((ancres[i].r || ancres[j].r) ? 46 : 30);
             var dx2 = pos[i].x - pos[j].x, dy2 = pos[i].y - pos[j].y;
             var d2 = Math.hypot(dx2, dy2);
             if (d2 < mini) {
@@ -315,21 +520,34 @@
     var glisse = null;
     canvas.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
+      var v = viser(e);
+      if (v) {
+        scene.updateMatrixWorld(true);
+        prise = { k: v.k, local: G[v.k].worldToLocal(v.point) };
+        canvas.style.cursor = 'grabbing';
+      }
       glisse = { x: e.clientX, y: e.clientY };
       if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener('pointermove', function (e) {
-      if (!glisse) return;
-      tourner(e.clientX - glisse.x, e.clientY - glisse.y);
+      if (!glisse) {
+        if (G) canvas.style.cursor = viser(e) ? 'grab' : '';
+        return;
+      }
+      var dx = e.clientX - glisse.x, dy = e.clientY - glisse.y;
+      if (prise) mener(dx, dy); else tourner(dx, dy);
       glisse.x = e.clientX; glisse.y = e.clientY;
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) {
-      canvas.addEventListener(t, function () { glisse = null; });
+      canvas.addEventListener(t, function () {
+        glisse = null; prise = null; canvas.style.cursor = '';
+      });
     });
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Vue 3D du bras. Flèches pour tourner autour, '
-      + 'Échap pour revenir à la vue d’origine. Les articulations et les repères '
-      + 'sont décrits sous la figure.');
+      + 'Échap pour revenir à la vue d’origine. ' + (G
+        ? 'À la souris, on attrape un segment pour faire tourner son axe. ' : '')
+      + 'Les articulations et les repères sont décrits sous la figure.');
     canvas.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowLeft') tourner(26, 0);
       else if (e.key === 'ArrowRight') tourner(-26, 0);
@@ -339,7 +557,15 @@
       else return;
       e.preventDefault();
     });
-    function raz() { orbite.az = DEPART.az; orbite.el = DEPART.el; dessiner(); }
+    function raz() {
+      orbite.az = DEPART.az; orbite.el = DEPART.el;
+      if (G) {
+        G.forEach(function (g, k) {
+          ANG[k] = 0; g.quaternion.setFromAxisAngle(AXE[k], 0);
+        });
+      }
+      dessiner();
+    }
     aide.querySelector('.raz').addEventListener('click', raz);
     canvas.addEventListener('dblclick', raz);
 

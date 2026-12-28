@@ -8,15 +8,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../../assets/fiche.css">
-</head>
-<body class="abb">
-<div class="crumb"><div class="in"><a href="../../index.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 42h13"/><path d="M16.5 42V33"/><path d="M16.5 33 L27 20"/><path d="M27 20 L38 15"/><circle cx="16.5" cy="33" r="3.2"/><circle cx="27" cy="20" r="3.2"/></svg> Robotique industrielle</a><span class="sep">/</span><a href="../index.html">Travaux pratiques</a><span class="sep">/</span><b>TP 2 — Pick and Place</b></div></div>
+<!--th--><link rel="stylesheet" href="../../assets/theme.css"><!--/th--></head>
+<body data-th="pick-and-place-abb" class="abb">
+<div class="crumb"><div class="in"><a href="../../index.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 42h13"/><path d="M16.5 42V33"/><path d="M16.5 33 L27 20"/><path d="M27 20 L38 15"/><circle cx="16.5" cy="33" r="3.2"/><circle cx="27" cy="20" r="3.2"/></svg> Robotique industrielle</a><span class="sep">/</span><a href="../index.html">Travaux pratiques</a><span class="sep">/</span><b>TP 2 — Pick and Place</b><!--th--><nav class="th-nav" aria-label="Site"><a href="../../index.html">Accueil</a><a href="../../cours/index.html">Cours</a><a class="on" href="../../tp/index.html">Travaux pratiques</a></nav><!--/th--></div></div>
 <div class="wrap">
-<header><p class="eyebrow">Travaux pratiques — programmation</p><h1><span class="n">TP 2</span> · Pick and Place</h1><p class="lede">On passe de la trajectoire à la manipulation : saisir une pièce, la déposer, puis recommencer. Le TP introduit les sorties digitales qui commandent la pince, le paramètre de lissage qui décide de la forme réelle de la trajectoire, et enfin le calcul de positions dans le programme — c'est ce qui permet d'empiler cinq cubes sans apprendre cinq fois les mêmes points.</p><div class="meta"><span class="tag">Robot ABB IRB 140</span><span class="tag">Groupe de 2 à 4 étudiants</span></div></header>
+<header><p class="eyebrow">Travaux pratiques — programmation</p><h1><span class="n">TP 2</span> · Pick and Place</h1><p class="lede">On passe de la trajectoire à la manipulation : saisir une pièce, la déposer, puis recommencer. Le TP introduit les sorties digitales qui commandent la pince, le paramètre de lissage qui décide de la forme réelle de la trajectoire, et enfin le calcul de positions dans le programme — c'est ce qui permet d'empiler cinq cubes sans apprendre cinq fois les mêmes points.</p><div class="meta"><span class="tag">Robot ABB IRB 140</span><span class="tag">Groupe de 2 à 4 étudiants</span></div><!--th--><img class="th-img" src="../../assets/illus/pick-and-place-abb.svg" alt=""><!--/th--></header><!--th--><nav class="th-som" aria-label="Sommaire"><b>Sur cette page</b><a href="#th-s0">Documentation</a><a href="#th-s1">Objectif du TP</a><a href="#th-s2">1 — Prise en main et repères</a><a href="#th-s3">2 — Les fonctions de mouvement</a><a href="#th-s4">3 — Signaux et influence du lissage</a><a href="#th-s5">4 — Empilement</a><a href="#th-s6">5 — Palettisation</a><a href="#th-s7">À rendre</a></nav><!--/th-->
 <nav class="serie" aria-label="Les quatre TP de programmation"><a href="../trajectoires-abb/index.html"><b>TP 1</b>Programmation de trajectoires (version robot 6 axes ABB)</a><a href="../trajectoires-ur/index.html"><b>TP 1</b>Programmation de trajectoires (version cobot UR)</a><span class="ici"><b>TP 2</b>Pick and Place</span><a href="../pick-and-place-camera-ur/index.html"><b>TP 3</b>Pick and Place avec reconnaissance par caméra</a></nav>
-<p class="note">Les TP se font par groupe de <b>2 à 4 étudiants</b> : la manipulation d'un robot ne se réalise jamais seul.</p>
-<p class="note">Le code doit être <b>validé par l'enseignant avant</b> toute exécution du programme sur la machine.</p>
-<section><h2>Documentation</h2><div class="liens">
+<p class="note th-danger">Les TP se font par groupe de <b>2 à 4 étudiants</b> : la manipulation d'un robot ne se réalise jamais seul.</p>
+<p class="note th-consigne">Le code doit être <b>validé par l'enseignant avant</b> toute exécution du programme sur la machine.</p>
+<section id="th-s0"><h2>Documentation</h2><div class="liens">
 <h3>Les machines du TP</h3>
 <a href="https://one.robotics.abb.com/en/p/IRB-140" target="_blank" rel="noopener"><span class="fl">↗</span><span>IRB 140 — page produit ABB</span></a>
 <a href="../../doc/irb140-fiche-technique.pdf"><span class="fl">↓</span><span>Fiche technique IRB 140 (PDF, 2 p.)</span></a>
@@ -24,18 +24,18 @@
 <a href="../../doc/irb6620-fiche-technique.pdf"><span class="fl">↓</span><span>Fiche technique IRB 6620 (PDF, 2 p.)</span></a>
 </div></section>
 <p class="pel">Le manuel de programmation ABB et le tutoriel PEL sont distribués en séance.</p>
-<section><h2>Objectif du TP</h2>
+<section id="th-s1"><h2>Objectif du TP</h2>
 <p>On cherchera dans ce TP à construire une tour à l'aide de cubes.</p>
 </section>
-<section><h2>1 — Prise en main et repères</h2>
+<section id="th-s2"><h2>1 — Prise en main et repères</h2>
 <p>Les référentiels robot sont le <b>Tool0</b> pour le repère de la bride du robot, et le <b>Wobj0</b> pour le repère de base du robot.</p>
-<figure class="schema" data-bras="irb140" data-vierge="1"><svg viewBox="0 0 780 580" role="img" xmlns="http://www.w3.org/2000/svg" aria-label="Schéma d'un robot ABB six axes vu de côté, sans aucune annotation : les articulations et les repères sont à identifier."><defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker><marker id="px" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--red)"/></marker><marker id="py" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--green)"/></marker><marker id="pz" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--blue)"/></marker></defs><line x1="60" y1="462" x2="720" y2="462" stroke="var(--line)" stroke-width="2"/><rect x="146" y="452" width="118" height="10" rx="2" fill="var(--dark)"/><path d="M162 452 L172 408 L238 408 L248 452 Z" fill="var(--robot)"/><rect x="172" y="376" width="66" height="34" rx="6" fill="var(--robot)"/><circle cx="205" cy="376" r="22" fill="var(--dark)"/><line x1="205" y1="376" x2="300" y2="196" stroke="var(--robot)" stroke-width="42" stroke-linecap="round"/><circle cx="300" cy="196" r="20" fill="var(--dark)"/><line x1="300" y1="196" x2="470" y2="238" stroke="var(--robot)" stroke-width="34" stroke-linecap="round"/><rect x="372" y="196" width="16" height="46" rx="4" fill="var(--dark)" transform="rotate(14 380 219)"/><circle cx="470" cy="238" r="18" fill="var(--dark)"/><line x1="470" y1="238" x2="536" y2="258" stroke="var(--robot)" stroke-width="26" stroke-linecap="round"/><circle cx="536" cy="258" r="14" fill="var(--dark)"/><rect x="546" y="240" width="13" height="37" rx="3" fill="var(--blue)"/></svg><figcaption>Le bras seul. À vous d'y placer les six articulations, puis le repère de base et le repère outil avec l'orientation de leurs axes.</figcaption></figure>
+<figure class="schema" data-bras="irb140" data-vierge="1"><svg viewBox="48 164 684 312" role="img" xmlns="http://www.w3.org/2000/svg" aria-label="Schéma d'un robot ABB six axes vu de côté, sans aucune annotation : les articulations et les repères sont à identifier."><defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker><marker id="px" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--red)"/></marker><marker id="py" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--green)"/></marker><marker id="pz" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--blue)"/></marker></defs><line x1="60" y1="462" x2="720" y2="462" stroke="var(--line)" stroke-width="2"/><rect x="146" y="452" width="118" height="10" rx="2" fill="var(--dark)"/><path d="M162 452 L172 408 L238 408 L248 452 Z" fill="var(--robot)"/><rect x="172" y="376" width="66" height="34" rx="6" fill="var(--robot)"/><circle cx="205" cy="376" r="22" fill="var(--dark)"/><line x1="205" y1="376" x2="300" y2="196" stroke="var(--robot)" stroke-width="42" stroke-linecap="round"/><circle cx="300" cy="196" r="20" fill="var(--dark)"/><line x1="300" y1="196" x2="470" y2="238" stroke="var(--robot)" stroke-width="34" stroke-linecap="round"/><rect x="372" y="196" width="16" height="46" rx="4" fill="var(--dark)" transform="rotate(14 380 219)"/><circle cx="470" cy="238" r="18" fill="var(--dark)"/><line x1="470" y1="238" x2="536" y2="258" stroke="var(--robot)" stroke-width="26" stroke-linecap="round"/><circle cx="536" cy="258" r="14" fill="var(--dark)"/><rect x="546" y="240" width="13" height="37" rx="3" fill="var(--blue)"/></svg><figcaption>Le bras seul. À vous d'y placer les six articulations, puis le repère de base et le repère outil avec l'orientation de leurs axes.</figcaption></figure>
 <div class="q"><span class="pic">Q1</span><p>Identifier les différentes articulations, ainsi que l'orientation des repères base et outil.</p></div>
 <p>Piloter le robot manuellement en mode articulaire et cartésien, afin de prendre connaissance des différents axes du robot, et de découvrir son environnement de travail. En mode cartésien, le robot peut être piloté suivant différents référentiels (world, base, outil, objet). Vous déplacerez le robot suivant les référentiels base (Wobj0) et outil (Pince_PZN).</p>
 <p class="pel">Cf Tutoriel PEL — 2.1.1 Pilotage manuel</p>
 <div class="q"><span class="pic">Q2</span><p>Quel est l'intérêt de pouvoir déplacer le robot dans différents référentiels ?</p></div>
 </section>
-<section><h2>2 — Les fonctions de mouvement</h2>
+<section id="th-s3"><h2>2 — Les fonctions de mouvement</h2>
 <figure><img src="img/pick-place.png" alt="Pick and Place d&#x27;un cube" loading="lazy"><figcaption>Pick and Place d&#x27;un cube</figcaption></figure>
 <p class="note">Le programme ci-dessous ne réalise que la <b>prise</b>. Les pointillés marquent ce qu'il reste à écrire : c'est à vous de vous en inspirer pour programmer la <b>dépose</b>.</p>
 <pre><code>PROC Pick_Place()
@@ -60,22 +60,22 @@ ENDPROC</code></pre>
 <div class="q"><span class="pic">Q3</span><p>Quel est l'intérêt de créer différents repères de programmation ?</p></div>
 <div class="q"><span class="pic">Q4</span><p>Dans quels cas utilise-t-on les déplacements en MoveAbsJ ?</p></div>
 </section>
-<section><h2>3 — Signaux et influence du lissage</h2>
+<section id="th-s4"><h2>3 — Signaux et influence du lissage</h2>
 <p>Configurer les différents signaux listés, et lancer la simulation afin de visualiser les différentes courbes.</p>
 <figure><img src="img/signaux.png" alt="Les signaux à configurer, puis les grandeurs à tracer pendant la simulation" loading="lazy"><figcaption>Les signaux à configurer, puis les grandeurs à tracer pendant la simulation</figcaption></figure>
 <div class="q"><span class="pic">Q5</span><p>Dans le programme, remplacer tous les <code>z50</code> par <code>z0</code>, puis par <code>fine</code>. Enregistrer les tracés pour les trois cas. À partir des tracés, décrire en vous appuyant d'un schéma l'influence du paramètre <b>zonedata</b> sur la trajectoire et le comportement du robot. En déduire un lissage « optimal » pour ce programme.</p></div>
 </section>
-<section><h2>4 — Empilement</h2>
+<section id="th-s5"><h2>4 — Empilement</h2>
 <p>On dispose maintenant plusieurs cubes les uns à côté des autres, dont l'objectif est de les empiler.</p>
 <figure><img src="img/empilement.png" alt="Empilement de cubes" loading="lazy"><figcaption>Empilement de cubes</figcaption></figure>
 <p>En se basant sur l'exemple précédent, créer un programme qui va récupérer les 5 pièces alignées en pPrise et les déposer en formant une tour en pPose. Les pièces doivent être alignées au départ et empilées à la fin.</p>
 <ol><li>Créer deux autres variables de type robtarget appelées <b>pPriseT</b> et <b>pPoseT</b>. On y affectera la valeur de pPrise et pPose au début du module. Ces deux targets permettront d'initialiser les valeurs de pPrise et pPose, qui évolueront au cours de l'exécution du programme.</li><li>Le paramètre robtarget qui définit pPrise et pPose contient la position (x, y, z) et l'orientation (q1, q2, q3, q4). On peut donc modifier les coordonnées du target, par exemple sur l'axe x de 30 mm : <code>pPrise.trans.x := pPrise.trans.x + 30 ;</code></li><li>Pour être sûr que le robot ne percute pas les pièces en se déplaçant, on appliquera pour chaque déplacement d'une pièce le code correspondant. On définira un point situé au-dessus de P1 et de P2. Réécrire le code demandé en créant un décalage de ces points : dans le code précédent, les points P1 et P3 ne doivent donc plus exister.</li></ol>
 <p class="note"><code>MoveL Offs(P2, 0, 0, 100), v100, Z0, Pince_PGN\WObj:=WobjPrise;</code> renvoie au point situé à 100 mm au-dessus de P2.</p>
 </section>
-<section><h2>5 — Palettisation</h2>
+<section id="th-s6"><h2>5 — Palettisation</h2>
 <p>Modifier le programme afin de créer un compteur. Deux variables permettront de définir le nombre de colonnes et de lignes. Ces dernières seront incrémentées jusqu'aux valeurs définies.</p>
 </section>
-<section class="rendre"><h2>À rendre</h2><p>Les questions posées au fil du TP, dans l'ordre :</p><ol>
+<section class="rendre" id="th-s7"><h2>À rendre</h2><p>Les questions posées au fil du TP, dans l'ordre :</p><ol>
 <li>Identifier les différentes articulations, ainsi que l'orientation des repères base et outil.</li>
 <li>Quel est l'intérêt de pouvoir déplacer le robot dans différents référentiels ?</li>
 <li>Quel est l'intérêt de créer différents repères de programmation ?</li>

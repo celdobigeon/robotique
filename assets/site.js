@@ -25,15 +25,20 @@
     });
   }
 
-  // carte nue : le titre dit déjà de quoi il s'agit, le reste est dans la page
+  // l'illustration porte le nom de la ressource : assets/illus/<slug>.svg.
+  // Tant qu'une ressource n'a pas la sienne, son icône prend la place.
+  var ILLUS = (document.querySelector('script[src$="site.js"]').getAttribute('src'))
+    .replace('site.js', 'illus/');
+
   function carte(item, base) {
     var ic = ICONES[item.icone] || ICONES.cible;
     // on vise index.html et non le dossier : ainsi le site marche aussi bien
     // ouvert depuis le disque (file://) qu'en ligne
     return '<a class="card" href="' + base + esc(item.slug) + '/index.html">' +
-      '<span class="ic">' + ic + '</span>' +
-      '<h3>' + esc(item.titre) + '</h3>' +
-      '<span class="go">Ouvrir <em>→</em></span></a>';
+      '<span class="vig"><span class="ic">' + ic + '</span>' +
+      '<img src="' + ILLUS + esc(item.slug) + '.svg" alt="" onerror="this.remove()"></span>' +
+      '<span class="txt"><h3>' + esc(item.titre) + '</h3>' +
+      (item.sous ? '<p>' + esc(item.sous) + '</p>' : '') + '</span></a>';
   }
 
   // rend la liste demandée dans l'élément portant data-liste="cours" ou "tp"
