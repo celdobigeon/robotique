@@ -8,6 +8,9 @@
    se charge pas, et c'est lui qui part à l'impression — un dessin vectoriel
    sort mieux qu'une capture de canevas.
 
+   Les robots viennent de robots3d.js, copie de Cours-robotique/kuka-3d/sources/
+   kuka.js : s'il n'est pas chargé, les versions simplifiées ci-dessous les remplacent.
+
    Produit à la main, pas par un générateur. */
 (function () {
   'use strict';
@@ -74,6 +77,23 @@
       tubes: [0.055, 0.05, 0.044, 0.038, 0.036],
       reperes: ['Base', 'TCP']
     }
+  };
+  // Les robots modélisés de robots3d.js. art : [corps, x, y, z] en mm, là où se
+  // voit chaque articulation ; bout, outil : centre de la bride et axes X, Y, Z du
+  // repère outil, dans le corps 6.
+  var MODELES = {
+    ur: { creer: 'creerCobot', cible: [0.26, 0.42, 0.1], cadre: 2,
+      art: [[0, 0, 0, 80], [1, 0, -249, 0], [2, 0, -243, 0], [3, 0, -215, 0],
+            [4, 167, 0, 0], [5, 0, 0, -68]],
+      bout: [0, 0, -96], outil: [[0, -1, 0], [-1, 0, 0], [0, 0, -1]] },
+    irb140: { creer: 'creerIRB140', cible: [0.1, 0.4, 0], cadre: 1.8,
+      art: [[0, 0, -134, 150], [1, 0, -157, 0], [2, 0, -157, 0], [3, 245, -56, 0],
+            [4, 0, -74, 0], [5, 57, -38, 0]],
+      bout: [67, 0, 0], outil: [[0, 0, -1], [0, 1, 0], [1, 0, 0]] },
+    irb6620: { creer: 'creerIRB6620', cible: [0.35, 1.0, 0], cadre: 4.6,
+      art: [[0, 0, -242, 325], [1, 0, -274, 0], [2, 0, -344, 0], [3, 260, -86, 0],
+            [4, 0, -196, 0], [5, 190, -100, 0]],
+      bout: [204, 0, 0], outil: [[0, 0, -1], [0, 1, 0], [1, 0, 0]] }
   };
   // Les deux familles n'ont pas le même vocabulaire d'articulations.
   var FAMILLE = { irb6620: 'abb', irb140: 'abb', ur: 'ur' };
@@ -228,6 +248,25 @@
       return m;
     }
 
+    // le robot modélisé du cours, en millimètres et Z vers le haut, bride nue
+    var M = scenario ? null : MODELES[quoi];
+    var robot3d = M && window[M.creer] ? window[M.creer](THREE) : null;
+    var local = function (k, v) { return robot3d.corps[k].localToWorld(new THREE.Vector3(v[0], v[1], v[2])); };
+    if (robot3d) {
+      robot3d.outil.visible = false;
+      robot3d.racine.scale.setScalar(0.001);
+      robot3d.racine.rotation.x = -Math.PI / 2;
+      scene.add(robot3d.racine);
+      scene.updateMatrixWorld(true);
+      cible.set(M.cible[0], M.cible[1], M.cible[2]);
+      B = Object.create(B);
+      B.cadre = M.cadre;
+      scene.children.forEach(function (o) { if (o.isLight) o.intensity *= 1.1; });
+      // les articulations, là où elles se voient
+      P = M.art.map(function (a) { return local(a[0], a.slice(1)); });
+    }
+
+    if (!robot3d) {
     // socle : caisson boulonné au sol pour les ABB, galette pour les UR
     if (B.socle.type === 'boite') {
       var so = new THREE.Mesh(new THREE.BoxGeometry(B.socle.l, B.socle.h, B.socle.p),
@@ -271,6 +310,8 @@
     bride.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axeBride);
     poser3d(5, bride);
 
+    }
+
     // sol discret, pour que la perspective se lise
     var etendue = Math.max(2.4, B.cadre);
     var grille = new THREE.GridHelper(etendue, Math.round(etendue * 5),
@@ -278,7 +319,9 @@
     grille.position.y = 0.001;
     scene.add(grille);
 
-    var pointeOutil = P[5].clone().addScaledVector(axeBride, B.art[5].l / 2 + 0.025);
+    var pointeOutil = robot3d
+      ? local(5, M.bout)
+      : P[5].clone().addScaledVector(axeBride, B.art[5].l / 2 + 0.025);
 
     // la planche des repères du cours : un poste de soudage autour du bras
     var REP = null;
@@ -350,6 +393,19 @@
              { p: pointe.clone(), t: 'repère outil', c: '#B04A4A' },
              { p: coin, t: 'repère objet', c: '#2E9E5B' },
              { p: cibleP, t: 'cible', c: '#D96A00' }];
+    } else if (robot3d && !vierge) {
+      // Z de la base vers le haut, Z de l'outil sortant de la bride
+      var pose = function (o, dirs, t) {
+        [0xD2232A, 0x17A05E, 0x2F7BD4].forEach(function (c, i) {
+          var d = dirs[i];
+          scene.add(new THREE.ArrowHelper(new THREE.Vector3(d[0], d[1], d[2]), o, t, c,
+                                          t * 0.28, t * 0.16));
+        });
+      };
+      pose(new THREE.Vector3(0, 0, 0), [[1, 0, 0], [0, 0, -1], [0, 1, 0]], B.cadre * 0.15);
+      pose(pointeOutil, M.outil.map(function (d) {
+        return local(5, [d[0], d[1], d[2]]).sub(local(5, [0, 0, 0])).normalize().toArray();
+      }), B.cadre * 0.1);
     } else if (!vierge) {
       triedre(scene, new THREE.Vector3(0, 0, 0), B.cadre * 0.14);
       triedre(scene, pointeOutil, B.cadre * 0.09);
