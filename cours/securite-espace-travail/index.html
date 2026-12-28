@@ -273,9 +273,9 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 .crumb b{color:var(--ink);font-weight:600}
 </style>
 
-</head>
-<body>
-<div class="crumb"><div class="in"><a href="../../index.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 42h13"/><path d="M16.5 42V33"/><path d="M16.5 33 L27 20"/><path d="M27 20 L38 15"/><circle cx="16.5" cy="33" r="3.2"/><circle cx="27" cy="20" r="3.2"/></svg> Robotique industrielle</a><span class="sep">/</span><a href="../index.html">Cours</a><span class="sep">/</span><b>Espace de travail homme / machine</b></div></div>
+<!--th--><link rel="stylesheet" href="../../assets/theme.css"><!--/th--></head>
+<body data-th="securite-espace-travail">
+<div class="crumb"><div class="in"><a href="../../index.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 42h13"/><path d="M16.5 42V33"/><path d="M16.5 33 L27 20"/><path d="M27 20 L38 15"/><circle cx="16.5" cy="33" r="3.2"/><circle cx="27" cy="20" r="3.2"/></svg> Robotique industrielle</a><span class="sep">/</span><a href="../index.html">Cours</a><span class="sep">/</span><b>Espace de travail homme / machine</b><!--th--><nav class="th-nav" aria-label="Site"><a href="../../index.html">Accueil</a><a class="on" href="../../cours/index.html">Cours</a><a href="../../tp/index.html">Travaux pratiques</a></nav><!--/th--></div></div>
 <div class="wrap">
   <header>
     <p class="eyebrow">Robotique industrielle — sécurité</p>
@@ -286,7 +286,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
       quatre modes de la robotique collaborative où la clôture disparaît, et enfin l’effecteur,
       qui conditionne tout le reste. Robot 6 axes générique, portée 1,60 m au poignet. Tous les
       réglages sont manipulables pendant la démonstration.</p>
-  </header>
+  <!--th--><img class="th-img" src="../../assets/illus/securite-espace-travail.svg" alt=""><!--/th--></header>
 
   <nav class="rail" role="tablist" aria-label="Démonstrations">
     <button class="tab on" role="tab" aria-selected="true" data-view="enveloppe">
@@ -439,7 +439,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
             <div class="row"><span>Volume balayé</span><span id="e-vol">—</span></div>
           </div>
         </div>
-        <p class="note"><b>À retenir :</b> la portée catalogue se mesure au centre du poignet.
+        <p class="note th-retenir"><b>À retenir :</b> la portée catalogue se mesure au centre du poignet.
           L’outil et la pièce s’y ajoutent — c’est cette somme, l’espace maximal, qu’il faut
           protéger, et elle ne dépend jamais du programme.</p>
       </div>
@@ -499,7 +499,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
           </div>
           <div class="big"><span>Réduction</span><span class="n cut" id="b-red">—</span></div>
         </div>
-        <p class="note"><b>À retenir :</b> la piste rouge est l’amplitude constructeur, le segment
+        <p class="note th-retenir"><b>À retenir :</b> la piste rouge est l’amplitude constructeur, le segment
           vert ce que les butées laissent, et le repère noir la position réelle de l’axe. Déplacez
           les poignées vertes pour resserrer une plage.</p>
       </div>
@@ -536,7 +536,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
           <div class="ctl"><label for="o-ext">Avance vers la cible</label>
             <input type="range" id="o-ext" min="0" max="100" step="1" value="60" disabled></div>
         </div>
-        <p class="note"><b>À retenir :</b> surveiller le point outil ne suffit pas — le corps de
+        <p class="note th-retenir"><b>À retenir :</b> surveiller le point outil ne suffit pas — le corps de
           l’outil dépasse. En déclarant le volume de l’outil, le robot s’arrête une marge plus tôt.</p>
       </div>
 
@@ -597,7 +597,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
             <div class="row" id="m-rvit"><span>Vitesse du robot</span><span id="m-vit">—</span></div>
           </div>
         </div>
-        <p class="note"><b>À retenir :</b> la clé n’ouvre pas seulement un mode — elle décide de ce
+        <p class="note th-retenir"><b>À retenir :</b> la clé n’ouvre pas seulement un mode — elle décide de ce
           que devient le robot quand quelqu’un ouvre la porte. Et en manuel, rien ne bouge sans la
           gâchette du pendant.</p>
       </div>
@@ -623,7 +623,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
             <div class="row"><span>Pince</span><span id="u-pin">—</span></div>
           </div>
         </div>
-        <p class="note"><b>À retenir :</b> l’appui fige les mouvements, il ne met pas la cellule en
+        <p class="note th-retenir"><b>À retenir :</b> l’appui fige les mouvements, il ne met pas la cellule en
           état sûr — la pièce reste serrée. Et rien ne repart tout seul.</p>
       </div>
 
@@ -653,7 +653,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
         </div>
         <p class="warn" id="z-warn" hidden><b>Zone d’arrêt trop petite :</b> l’opérateur peut
           entrer dans l’enveloppe du robot avant que l’arrêt ne soit déclenché.</p>
-        <p class="note"><b>À retenir :</b> le dimensionnement des zones dépend de la vitesse
+        <p class="note th-retenir"><b>À retenir :</b> le dimensionnement des zones dépend de la vitesse
           d’approche de l’opérateur et du temps d’arrêt du robot, pas seulement de sa portée.</p>
       </div>
 
@@ -722,7 +722,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
           vitesse programmée, l’effort au contact dépasse ce que la partie du corps exposée peut
           encaisser. Soit on descend à la vitesse admissible, soit ce n’est plus une application
           collaborative et il faut un autre moyen de protection.</p>
-        <p class="note"><b>À retenir :</b> aucun de ces quatre modes n’est une propriété du
+        <p class="note th-retenir"><b>À retenir :</b> aucun de ces quatre modes n’est une propriété du
           robot. Ce sont des façons d’organiser le partage de l’espace, et chacun impose ses
           moyens — détection de présence pour les modes 1 et 3, dispositif de guidage avec
           validation pour le 2, maîtrise et mesure des efforts pour le 4.</p>
@@ -851,7 +851,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
           <p class="hint" id="f-chint"></p>
         </div>
 
-        <p class="note"><b>À retenir :</b> l’effecteur n’est pas un accessoire. Il change l’espace
+        <p class="note th-retenir"><b>À retenir :</b> l’effecteur n’est pas un accessoire. Il change l’espace
           maximal, la charge admissible, la distance d’arrêt et le point piloté — et il décide à
           lui seul si une application peut être collaborative.</p>
       </div>

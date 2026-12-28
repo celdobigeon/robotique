@@ -1,0 +1,151 @@
+/* ============================================================
+   Habillage des pages intérieures (cours et fiches de TP).
+   Chargé après les styles propres à chaque page.
+   Les balises th-* sont posées par Habillage-site/habillage.py.
+   ============================================================ */
+:root{
+  --ground:#FFFFFF; --surface:#FFFFFF; --surface-2:#F1F4F7; --line:#D8DEE3; --muted:#56616B;
+  --shadow:none;
+  --th-fort:#123A5C; --th-nuit:#0C2A44; --th-lien:#24618F; --th-titre:#123A5C;
+  --th-r:#4A4672; --th-rf:#E6E5EF; --th-c:#2F5878; --th-cf:#EAF0F5; --th-cb:#C3D3E0;
+  --th-a:#73591F; --th-af:#F7F1E0; --th-ab:#E0D2AA; --th-d:#8C3B37; --th-df:#F6EAE9; --th-db:#E1C2C0;
+  --th-l:1120px; --th-g:244px;
+  --th-m:max(18px,calc((100vw - var(--th-l))/2));
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#11171D; --surface:#171E26; --surface-2:#1F2831; --line:#2E3944; --muted:#9DA9B5;
+    --th-lien:#86B4D6; --th-titre:#B5D0E5;
+    --th-r:#C3BEE6; --th-rf:#2A2840; --th-c:#A3C4DC; --th-cf:#1C2A36; --th-cb:#34495A;
+    --th-a:#E0C685; --th-af:#2E2819; --th-ab:#54492B; --th-d:#E5A8A4; --th-df:#341F1F; --th-db:#5E3836;
+  }
+}
+/* les bancs d'essai 3D ont besoin de place */
+body[data-th="securite-espace-travail"]{--th-l:1320px;--th-g:218px}
+body[data-th="modele-geometrique"],body[data-th="denavit-hartenberg"],
+body[data-th^="manipulation-"]{--th-l:1240px}
+body{--th-m:max(18px,calc((100vw - var(--th-l))/2))}
+
+/* bancs d'essai du modèle géométrique : orange adouci dans les scènes, commandes en bleu */
+@media (prefers-color-scheme:light){
+  :root:has(body[data-th="modele-geometrique"]),:root:has(body[data-th="denavit-hartenberg"]){--accent:#A65A18}
+}
+body[data-th="modele-geometrique"] :is(.panel,.lab) :is(input,button,.step,.seg),
+body[data-th="denavit-hartenberg"] :is(.panel,.lab) :is(input,button,.step,.seg){--accent:#2F6288}
+
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{font-size:15px;line-height:1.55;overflow-x:clip}
+h1,h2,h3,h4,.note b,.card h3,.tab b,.warn b{font-family:"IBM Plex Sans","Segoe UI",sans-serif;letter-spacing:0}
+
+/* ---------- barre de navigation ---------- */
+.crumb{background:var(--th-fort);border:0}
+.crumb .in{max-width:none;padding:8px var(--th-m);min-height:54px;color:#fff;gap:2px 20px}
+.crumb a{color:#D5E1EC}.crumb a:hover{color:#fff}
+.crumb .in>:first-child{display:inline-flex;align-items:center;gap:9px;color:#fff;font-weight:600;font-size:15px}
+.crumb .in>:first-child svg{color:#fff}
+.crumb .sep,.crumb .sep+*,.crumb .in>b{display:none}
+.th-nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px;margin-right:-12px}
+.th-nav a{padding:8px 12px;border-radius:4px;font-size:14px}
+.th-nav a.on{background:var(--th-nuit);color:#fff}
+body[data-th]>.top{display:none}            /* remplacé par le sommaire de gauche */
+
+/* ---------- page : la colonne de gauche est une marge ---------- */
+body .wrap{display:block;max-width:none;margin:0;padding:0 var(--th-m) 36px calc(var(--th-m) + var(--th-g))}
+body .wrap>*+*{margin-top:22px}
+body .wrap>header,body .wrap>header.hero{position:relative;display:flow-root;min-height:min(22.4vw,334px);
+  margin:0 calc(-1*var(--th-m)) 30px calc(-1*var(--th-m) - var(--th-g));
+  padding:32px calc(min(47vw,700px) + 34px) 32px var(--th-m);background:var(--th-nuit);color:#fff}
+.th-img{position:absolute;right:0;top:0;width:min(47vw,700px);height:100%;object-fit:cover;object-position:50% 80%;background:#E6ECF2}
+header .eyebrow{font:400 13.5px/1.4 "IBM Plex Sans","Segoe UI",sans-serif;letter-spacing:0;text-transform:none;color:#BBD3E6;margin:0 0 6px}
+header h1,header h1 .n{font-weight:600;font-size:clamp(23px,2.4vw,28px);line-height:1.2;color:#fff;margin:0}
+header .lede{font-size:15px;line-height:1.5;color:#DCE6EF;margin:8px 0 0;max-width:62ch}
+header .meta,header .heroline{margin-top:14px}
+header .tag,header .chip{background:none;border-color:#4C6A84;color:#DCE6EF;border-radius:4px;font-size:12.5px}
+header .switch .lbl{font:400 13.5px "IBM Plex Sans",sans-serif;letter-spacing:0;text-transform:none;color:#BBD3E6}
+header .switch .doc{color:#DCE6EF}
+header .seg{background:#1C3D5A;border-color:#4C6A84;border-radius:5px}
+header .seg button{color:#DCE6EF;font-family:inherit;font-size:14px;border-radius:3px}
+header .seg button:hover{color:#fff}header .seg button.on{background:#fff;color:var(--th-nuit)}
+header :focus-visible,.crumb :focus-visible{outline-color:#fff!important}
+
+body[data-th="modele-geometrique"] .th-img{object-position:50% 100%}
+body[data-th="manipulation-cobot-ur"] .th-img{object-position:50% 45%}
+body[data-th="denavit-hartenberg"] .th-img{object-position:50% 48%}
+
+/* ---------- colonne de gauche ---------- */
+.th-som,body .rail{float:left;position:sticky;top:18px;width:calc(var(--th-g) - 44px);
+  margin:0 0 0 calc(-1*var(--th-g))!important;font-size:14px;max-height:calc(100vh - 36px);overflow-y:auto}
+body .rail{width:calc(var(--th-g) - 22px)}
+.th-som b{display:block;font-weight:600;padding-bottom:8px;border-bottom:2px solid var(--th-titre)}
+.th-som a{display:block;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted);text-decoration:none;line-height:1.35}
+.th-som a:hover{color:var(--th-lien)}
+.th-som+*{margin-top:0!important}
+.rail{display:grid!important;gap:0}
+.rail .tab{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:8px 6px;gap:9px}
+.rail .tab b{font-size:14px;font-weight:500;line-height:1.3}.rail .tab span span{font-size:12.5px;line-height:1.3}
+.rail .tab:hover b{color:var(--th-lien)}
+.rail .tab.on{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.rail .tab.on b{font-weight:600;color:var(--th-titre)}
+.rail .tab.on .num{background:var(--th-fort);border-color:var(--th-fort)}
+.rail+*{margin-top:0!important}
+
+/* ---------- corps ---------- */
+section{scroll-margin-top:18px}
+h2,.sec-head h2{font-size:19px;font-weight:600;line-height:1.3;color:var(--th-titre)}
+section>h2{border-top:0;padding-top:8px}
+h3{font-weight:600}
+section{padding-top:0}.sec-head{gap:10px}.sec-num{color:var(--muted);letter-spacing:0;padding:0}
+body[data-th="modele-geometrique"] section,body[data-th="denavit-hartenberg"] section{padding-top:14px}
+hr.rule{margin-top:26px}
+h2 .step{background:var(--th-fort);border-radius:3px}
+.card,.lab,.viewport,.figure,figure,.specs,.schema,.sings figure,.arts div,.liens a,.serie,.q{border-radius:4px;box-shadow:none}
+.card h3{font-size:13.5px;font-weight:600;text-transform:none;color:var(--th-titre)}
+.specs dt{letter-spacing:0;text-transform:none;font:400 12.5px "IBM Plex Sans",sans-serif}
+.liens h3{font:600 14px "IBM Plex Sans",sans-serif;letter-spacing:0;text-transform:none}
+.serie .ici{background:var(--th-fort);border-radius:3px}
+.lab-head .tag{letter-spacing:0;text-transform:none;font:600 13px "IBM Plex Sans",sans-serif;color:var(--th-lien)}
+.prose a,section>p a{color:var(--th-lien)}
+pre{border:1px solid var(--line);border-radius:4px;background:var(--surface-2);box-shadow:none}
+
+/* ---------- encadrés : une couleur, un sens ---------- */
+.note,.warn{border:1px solid var(--th-cb);background:var(--surface-2);border-color:var(--line);border-radius:4px;padding:11px 15px;font-size:14.5px}
+.panel .note,.panel .warn{font-size:13.5px}
+.th-retenir{background:var(--th-rf);border-color:var(--th-r)}
+.th-consigne{background:var(--th-cf);border-color:var(--th-cb)}
+.th-attention,.warn{background:var(--th-af);border-color:var(--th-ab)}.warn b{color:var(--th-a)}
+.th-danger{background:var(--th-df);border-color:var(--th-db)}
+.th-retenir>b:first-child,.th-attention>b:first-child{font-weight:600;color:var(--th-r)}
+.th-attention>b:first-child{color:var(--th-a)}
+.th-consigne::before,.th-danger::before{display:block;font-weight:600;margin-bottom:3px;padding-left:26px;background:no-repeat 0 50%/18px}
+.th-consigne::before{content:"Consigne";color:var(--th-c)}
+.th-danger::before{content:"Danger";color:var(--th-d)}
+.th-retenir>b:first-child::before,.th-attention>b:first-child::before{content:"";display:inline-block;vertical-align:-3px;margin-right:7px;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic) center/18px no-repeat;mask:var(--ic) center/18px no-repeat}
+.th-retenir{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-6-5-6 5z'/%3E%3C/svg%3E")}
+.th-attention{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3.5 22 20.5H2zM12 10v5M12 17.6v.1'/%3E%3C/svg%3E")}
+.th-consigne::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234F7EA1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l3 3 5.5-6.5'/%3E%3C/svg%3E")}
+.th-danger::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B2605B' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M5.8 5.8l12.4 12.4'/%3E%3C/svg%3E")}
+.q{background:var(--surface-2)}.q .pic{font:600 14px/1.55 "IBM Plex Sans",sans-serif;color:var(--muted);padding:0}
+
+/* ---------- petits écrans ---------- */
+@media (max-width:900px){
+  body[data-th]{--th-g:0px}
+  .th-som,body .rail{float:none;position:static;width:auto;margin:0 0 24px!important;max-height:none}
+  .th-som{columns:2;column-gap:22px}.th-som b{column-span:all}.th-som a{break-inside:avoid}
+  .rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  body .wrap>header,body .wrap>header.hero{padding:22px 18px 0;min-height:0}
+  .th-img{position:static;display:block;width:100vw;max-width:none;height:auto;aspect-ratio:2.1;margin:22px -18px 0}
+  .rail .tab span span{display:none}
+}
+
+@media print{
+  .crumb,.th-som,.th-img{display:none!important}
+  body .wrap{padding:0}
+  body .wrap>header,body .wrap>header.hero{margin:0 0 12px;padding:0;min-height:0;background:none;color:#000}
+  header h1,header h1 .n,header .lede,header .eyebrow,header .tag{color:#000!important}
+}
+
+/* barre de lecture des démonstrations : la vitesse passe à la ligne au lieu d'être coupée */
+@media (max-width:480px){.transport{flex-wrap:wrap}.transport .spd{flex-basis:100%;margin-left:0}}
